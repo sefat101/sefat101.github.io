@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Md Shamiur Rahman Sefat | Embedded systems, security and software</title>
 <meta name="description" content="Md Shamiur Rahman Sefat builds autonomous robots, intrusion detection systems and live web software. Final-year Computer Science and Engineering, University of Rajshahi.">
-<meta name="theme-color" content="#e3e7e8">
+<meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Md Shamiur Rahman Sefat">
 <meta property="og:description" content="Autonomous robots, intrusion detection systems and live web software.">
@@ -15,189 +15,253 @@
 <link rel="canonical" href="https://sefat101.github.io/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=802fe004">
+<link rel="stylesheet" href="style.css?v=fb5d311b">
 </head>
 <body>
 <a class="skip" href="#robots">Skip to projects</a>
 
-<div class="course" aria-hidden="true">
-  <svg class="tape" focusable="false"></svg>
-  <canvas class="light"></canvas>
-  <img class="bot" src="assets/track-robot.webp" width="280" height="277" alt="">
-</div>
-
-<header class="top wrap">
-  <nav aria-label="Sections">
-    <a href="#robots">Robots</a>
-    <a href="#security">Security</a>
-    <a href="#development">Development</a>
-    <a href="#certificates">Certificates</a>
-    <a href="#contact">Contact</a>
-  </nav>
-</header>
+<svg class="tape" aria-hidden="true" focusable="false"></svg>
+<canvas class="light" aria-hidden="true"></canvas>
+<img class="bot" src="assets/track-robot.webp" width="280" height="277" alt="">
 
 <main>
-  <section class="hero wrap">
-    <div class="hero-text">
-      <h1>Md Shamiur Rahman Sefat</h1>
-      <p class="lead">I engineer autonomous robots, intrusion detection systems and live web software, from the circuit board to deployment.</p>
-      <p>Final-year Computer Science and Engineering student at the University of Rajshahi, Bangladesh.</p>
-      <p class="links">
-        <a class="button" href="https://github.com/sefat101">GitHub</a>
-        <a class="button" href="mailto:mdshamiurrahmansefat4039@gmail.com">Email</a>
-      </p>
-      <p class="hint">The robot on this track is my own line follower. Scroll to send it through the course. <button type="button" class="robot-switch" hidden>Pause animation</button></p>
-    </div>
-    <div class="orbit">
-      <div class="print portrait" data-orbit>
-        <img src="assets/portrait.webp" width="640" height="800" alt="Md Shamiur Rahman Sefat, wearing glasses and a white panjabi">
+  <section class="hero" data-ground="dark">
+    <header class="wrap top">
+      <nav aria-label="Sections">
+        <a href="#tune">Tune the robot</a>
+        <a href="#robots">Robots</a>
+        <a href="#security">Security</a>
+        <a href="#development">Development</a>
+        <a href="#certificates">Awards</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+    <div class="wrap stage" data-column>
+      <div class="hero-text">
+        <h1>Md Shamiur Rahman Sefat</h1>
+        <p class="lead">I engineer autonomous robots, intrusion detection systems and live web software, from the circuit board to deployment.</p>
+        <p>Final-year Computer Science and Engineering student at the University of Rajshahi, Bangladesh.</p>
+        <p class="links">
+          <a class="button solid" href="#tune">Tune my robot</a>
+          <a class="button" href="https://github.com/sefat101">GitHub</a>
+          <a class="button" href="mailto:mdshamiurrahmansefat4039@gmail.com">Email</a>
+        </p>
+      </div>
+      <div class="orbit">
+        <div class="face" data-orbit><img src="assets/portrait.webp?v=af5603fb" width="1000" height="998" alt="Black and white portrait of Md Shamiur Rahman Sefat, wearing glasses and a white panjabi"></div>
       </div>
     </div>
+    <p class="wrap hint">The robot on this track is my own line follower. Scroll to send it through the course, or click it. <button type="button" class="robot-switch" hidden>Pause animation</button></p>
   </section>
 
-  <section id="skills" class="wrap">
-    <h2>What I work with</h2>
-    <dl class="skills">
-      <div><dt>Embedded systems</dt><dd>ESP32, STM32, ESP8266 and Arduino. C and C++ down to register level, PID control, UART, SPI, I2C and RFID.</dd></div>
-      <div><dt>Security</dt><dd>Intrusion detection with Sigma, YARA, Sysmon and MITRE ATT&amp;CK. Web application testing.</dd></div>
-      <div><dt>Machine learning</dt><dd>PyTorch, from CNN and LSTM models to transformers, applied to network traffic.</dd></div>
-      <div><dt>Software</dt><dd>Python, Java, JavaScript, PHP and SQL. FastAPI services, Linux and Cloudflare deployment.</dd></div>
-    </dl>
+  <section id="tune" data-ground="light">
+    <div class="wrap">
+      <h2>Tune my robot</h2>
+      <p class="intro">This is the control loop from my line follower, ported from its ESP32 firmware and running live in your browser. Change the gains, see what PID really does, and try to beat my lap.</p>
+      <noscript><p>This simulation needs JavaScript.</p></noscript>
+
+      <div class="lab">
+        <div class="frame arena">
+          <canvas class="floor" role="img" aria-label="Simulation of the line follower driving around a course. Use the sliders below to change how it steers."></canvas>
+          <p class="verdict" role="status"></p>
+        </div>
+
+        <div class="controls">
+          <div class="pick" role="group" aria-label="Course">
+            <button type="button" data-track="race" aria-pressed="true">Fast course</button>
+            <button type="button" data-track="hard" aria-pressed="false">Tight corners</button>
+            <button type="button" data-track="draw" aria-pressed="false">Draw your own</button>
+          </div>
+          <div class="pick" role="group" aria-label="Actions">
+            <button type="button" data-act="nudge">Nudge the robot</button>
+            <button type="button" data-act="reset">Use my tuning</button>
+            <button type="button" data-act="pause">Pause</button>
+          </div>
+        </div>
+
+        <div class="gains">
+          <div class="gain" data-gain="kp">
+            <label for="g-kp"><b>Kp</b> proportional</label>
+            <output for="g-kp">0.060</output>
+            <input type="range" id="g-kp" min="0" max="0.200" step="0.005" value="0.060">
+            <p>Steers back to the line. Too low runs wide. Too high swings off.</p>
+          </div>
+          <div class="gain" data-gain="ki">
+            <label for="g-ki"><b>Ki</b> integral</label>
+            <output for="g-ki">0.00</output>
+            <input type="range" id="g-ki" min="0" max="1.00" step="0.02" value="0.00">
+            <p>Removes a steady drift, such as one motor being weaker.</p>
+          </div>
+          <div class="gain" data-gain="kd">
+            <label for="g-kd"><b>Kd</b> derivative</label>
+            <output for="g-kd">0.130</output>
+            <input type="range" id="g-kd" min="0" max="0.300" step="0.005" value="0.130">
+            <p>Damps the swing, so a strong Kp stays stable.</p>
+          </div>
+          <div class="gain" data-gain="base">
+            <label for="g-base"><b>Speed</b> motor power</label>
+            <output for="g-base">155</output>
+            <input type="range" id="g-base" min="90" max="230" step="5" value="155">
+            <p>Base power out of 255. More speed leaves less time to react.</p>
+          </div>
+        </div>
+
+        <div class="readout">
+          <div class="scope">
+            <canvas class="trace" role="img" aria-label="Live graph of the steering error"></canvas>
+            <p>Steering error over the last six seconds. Flat is good.</p>
+          </div>
+          <dl class="laps">
+            <div><dt>This lap</dt><dd data-lap="now">0.0 s</dd></div>
+            <div><dt>Your best</dt><dd data-lap="best">none yet</dd></div>
+            <div><dt>My tuning</dt><dd data-lap="mine">0.0 s</dd></div>
+          </dl>
+        </div>
+        <p class="note">You can pick the robot up and drop it anywhere. Whatever you set here also drives the robot on the rest of this page.</p>
+      </div>
+    </div>
+    <div class="cross"></div>
   </section>
 
-  <div class="cross"></div>
+  <section id="skills" data-ground="dark">
+    <div class="wrap">
+      <h2>What I work with</h2>
+      <dl class="skills">
+        <div><dt>Embedded systems</dt><dd>ESP32, STM32, ESP8266 and Arduino. C and C++ down to register level, PID control, UART, SPI, I2C and RFID.</dd></div>
+        <div><dt>Security</dt><dd>Intrusion detection with Sigma, YARA, Sysmon and MITRE ATT&amp;CK. Web application testing.</dd></div>
+        <div><dt>Machine learning</dt><dd>PyTorch, from CNN and LSTM models to transformers, applied to network traffic.</dd></div>
+        <div><dt>Software</dt><dd>Python, Java, JavaScript, PHP and SQL. FastAPI services, Linux and Cloudflare deployment.</dd></div>
+      </dl>
+    </div>
+    <div class="cross"></div>
+  </section>
 
-  <section id="robots">
+  <section id="robots" data-ground="light">
     <div class="wrap"><h2>Robots</h2><p class="intro">Five builds, taken from soldered sensors to a tuned control loop.</p></div>
 
-    <article class="build wrap build-ir">
+    <article class="wrap build">
+        <figure class="full">
+          <div class="frame bay"><img src="assets/ir-array-board.webp" width="1240" height="398" loading="lazy" alt="Hand-soldered perfboard with twelve infrared sensors, resistors, and red and white signal wires running to one connector"></div>
+          <figcaption>The 12-channel array, soldered by hand on perfboard</figcaption>
+        </figure>
+        <figure class="">
+          <div class="frame bay"><img src="assets/ir-robot-top.webp" width="860" height="816" loading="lazy" alt="The robot from above, with a ribbon of coloured wires going from the sensor array to the ESP32 and motor driver"></div>
+          <figcaption>Control side, with the ESP32 and motor driver</figcaption>
+        </figure>
+        <figure class="">
+          <div class="frame bay"><img src="assets/ir-robot-under.webp" width="860" height="1013" loading="lazy" alt="Underside of the robot, showing the sensor array, three lithium cells, two wheels and the ball caster"></div>
+          <figcaption>Underside, with the array, battery pack and drive wheels</figcaption>
+        </figure>
+      <h3>Line follower with a custom sensor array</h3>
       <div class="words">
-        <h3>Line follower with a custom sensor array</h3>
         <p>I designed and hand-soldered this 12-channel infrared array. Eight sensors across the front measure the line position, and two set back on each side cover sharp turns.</p>
         <p>An ESP32 reads all twelve channels and drives the wheels through an L298N, powered by three lithium-ion cells.</p>
       </div>
-      <figure class="frame perf wide">
-        <div class="mat"><img src="assets/ir-array-board.webp" width="1240" height="398" alt="Hand-soldered perfboard with twelve infrared sensors, resistors, and red and white signal wires running to one connector"></div>
-        <figcaption>The 12-channel array, soldered by hand on perfboard</figcaption>
-      </figure>
-      <figure class="frame perf">
-        <div class="mat flush-right"><img src="assets/ir-robot-top.webp" width="860" height="816" loading="lazy" alt="The robot from above, with a ribbon of coloured wires going from the sensor array to the ESP32 and motor driver"></div>
-        <figcaption>Control side, with the ESP32 and motor driver</figcaption>
-      </figure>
-      <figure class="frame perf">
-        <div class="mat flush-sides"><img src="assets/ir-robot-under.webp" width="860" height="1013" loading="lazy" alt="Underside of the robot, showing the sensor array, three lithium cells, two wheels and the ball caster"></div>
-        <figcaption>Underside, with the array, battery pack and drive wheels</figcaption>
-      </figure>
     </article>
-
     <div class="cross"></div>
 
-    <article class="build wrap build-lfr">
-      <figure class="frame tapebox">
-        <div class="mat"><img src="assets/line-follower.webp" width="835" height="693" loading="lazy" alt="Two-wheeled line follower seen from above, with a curved sensor array in front, a wired perfboard, and one yellow and one red wheel"></div>
-        <figcaption>Top view, with the 12-channel array at the front</figcaption>
-      </figure>
+    <article class="wrap build">
+        <figure class="">
+          <div class="frame bay"><img src="assets/line-follower.webp" width="835" height="693" loading="lazy" alt="Two-wheeled line follower seen from above, with a curved sensor array in front, a wired perfboard, and one yellow and one red wheel"></div>
+          <figcaption>Top view, with the 12-channel array at the front</figcaption>
+        </figure>
+        <figure>
+          <div class="frame film"><video src="assets/lfr-dance.mp4" poster="assets/lfr-dance.webp" width="960" height="540" muted loop playsinline preload="metadata" data-auto aria-label="The line follower wiggles from side to side with its white sensor lights on"></video>
+<button type="button" class="toggle" hidden>Pause</button></div>
+          <figcaption>Start-up sweep with the sensor lights on</figcaption>
+        </figure>
+      <h3>Advanced line follower</h3>
       <div class="words">
-        <h3>Advanced line follower</h3>
         <p>My own firmware on an ESP32, with a 12-channel visible-light array, a TB6612FNG driver and two N20 gear motors.</p>
         <p>It calibrates every sensor at start-up, locates the line with an adaptive threshold and a weighted centroid, and steers with PID. It slows for sharp turns and searches for the line if it loses it.</p>
         <p>The robot also hosts a <span class="nb">Wi-Fi</span> dashboard, so I can tune its PID gains from a phone while it runs.</p>
         <p><a href="https://github.com/sefat101/LFR_ESP32">Read the firmware and wiring guide</a></p>
       </div>
-      <figure class="lap dance">
-        <div class="screen">
-          <video src="assets/lfr-dance.mp4" poster="assets/lfr-dance.webp" width="960" height="540" muted loop playsinline preload="metadata" data-auto aria-label="The line follower wiggles from side to side with its white sensor lights on"></video>
-          <button type="button" class="toggle" hidden>Pause</button>
-        </div>
-        <figcaption>Start-up sweep with the sensor lights on</figcaption>
-      </figure>
     </article>
-
     <div class="cross"></div>
 
-    <article class="build wrap build-fire">
+    <article class="wrap build solo">
+        <figure class="">
+          <div class="frame bay"><img src="assets/fire-robot.webp" width="790" height="1029" loading="lazy" alt="Four-wheeled robot with three flame sensors in front, an Arduino Uno, a motor driver, a relay, and a clear water cup with a tube at the back"></div>
+          <figcaption>Three-way flame sensing with an onboard water supply</figcaption>
+        </figure>
       <div class="words">
         <h3>Fire-fighting robot</h3>
         <p>An autonomous robot that locates a flame and responds with water.</p>
         <p>Three flame sensors cover the left, centre and right. An Arduino Uno steers toward the fire, aims with a servo and switches the pump through a relay.</p>
       </div>
-      <figure class="frame brick">
-        <div class="mat"><img src="assets/fire-robot.webp" width="790" height="1029" loading="lazy" alt="Four-wheeled robot with three flame sensors in front, an Arduino Uno, a motor driver, a relay, and a clear water cup with a tube at the back"></div>
-        <figcaption>Three-way flame sensing with an onboard water supply</figcaption>
-      </figure>
     </article>
-
     <div class="cross"></div>
 
-    <article class="build wrap build-rfid">
-      <figure class="frame card">
-        <div class="mat flush-right"><img src="assets/rfid-reader.webp" width="1240" height="770" loading="lazy" alt="Breadboard with a NodeMCU, a blue RC522 card reader and a two-line LCD screen"></div>
-        <figcaption>NodeMCU, RC522 reader and I2C display</figcaption>
-      </figure>
+    <article class="wrap build">
+        <figure class="">
+          <div class="frame bay"><img src="assets/rfid-reader.webp" width="1240" height="770" loading="lazy" alt="Breadboard with a NodeMCU, a blue RC522 card reader and a two-line LCD screen"></div>
+          <figcaption>NodeMCU, RC522 reader and I2C display</figcaption>
+        </figure>
+        <figure>
+          <div class="frame film"><video src="assets/rfid-tap.mp4" poster="assets/rfid-tap.webp" width="960" height="540" controls playsinline preload="metadata" aria-label="A card is held to the reader, the buzzer beeps and the screen changes"></video></div>
+          <figcaption>Reading a card in real time. Card details are blurred for privacy.</figcaption>
+        </figure>
+      <h3>RFID reader and bus fare system</h3>
       <div class="words">
-        <h3>RFID reader and bus fare system</h3>
         <p>A NodeMCU reads each card through an RC522, shows the result on screen and confirms it with a tone.</p>
         <p>I then built a contactless bus fare system on an ESP32. It registers new cards, deducts fares, enforces a daily limit, rejects low balances and keeps its records through a power cut.</p>
         <p><a href="https://github.com/sefat101/RFID_BUS_TICKETING">Read the bus fare code</a></p>
       </div>
-      <figure class="lap tap">
-        <div class="screen">
-          <video src="assets/rfid-tap.mp4" poster="assets/rfid-tap.webp" width="960" height="540" controls playsinline preload="metadata" aria-label="A card is held to the reader, the buzzer beeps and the screen changes"></video>
-        </div>
-        <figcaption>Reading a card in real time. Card details are blurred for privacy.</figcaption>
-      </figure>
     </article>
-
     <div class="cross"></div>
 
-    <article class="build wrap build-rc">
+    <article class="wrap build solo flip">
+        <figure class="">
+          <div class="frame bay"><img src="assets/rc-car.webp" width="940" height="832" loading="lazy" alt="Four-wheeled car with yellow motors and a NodeMCU board mounted upright in the middle"></div>
+          <figcaption>NodeMCU controller, L298N driver and four geared motors</figcaption>
+        </figure>
       <div class="words">
         <h3><span class="nb">Wi-Fi</span> remote-control car</h3>
         <p>A four-motor car driven over <span class="nb">Wi-Fi</span>. A NodeMCU receives the commands and controls the motors through an L298N driver.</p>
       </div>
-      <figure class="frame tread">
-        <div class="mat"><img src="assets/rc-car.webp" width="940" height="832" loading="lazy" alt="Four-wheeled car with yellow motors and a NodeMCU board mounted upright in the middle"></div>
-        <figcaption>NodeMCU controller, L298N driver and four geared motors</figcaption>
-      </figure>
     </article>
+    <div class="cross"></div>
   </section>
 
-  <div class="cross"></div>
-
-  <section id="security" class="wrap">
-    <div class="head ruled">
-      <div>
-        <h2>Security</h2>
-        <p class="intro">I began with web application bug hunting in 2023. Today I build the systems that detect attacks.</p>
+  <section id="security" data-ground="dark">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>Security</h2>
+          <p class="intro">I began with web application bug hunting in 2023. Today I build the systems that detect attacks.</p>
+        </div>
+        <img class="emoji" src="assets/emoji-search.svg" width="256" height="256" alt="">
       </div>
-      <img class="emoji" src="assets/emoji-search.svg" width="256" height="256" alt="">
-    </div>
 
-    <article class="case">
-      <div>
-        <h3>WinGuard, intrusion detection for Windows</h3>
-        <p>A complete host-based detection system, written in Python and running fully offline. It reads Windows and Sysmon events in real time and checks each one with Sigma rules, YARA scans and an Isolation Forest model trained on that machine's normal activity.</p>
-        <p>Related alerts are joined into incidents, mapped to MITRE ATT&amp;CK and shown on a live dashboard.</p>
-        <p><a href="https://github.com/sefat101/Host-Based-Network-Intrusion-Detection-System-For-Windows">View WinGuard on GitHub</a></p>
-      </div>
-      <div>
+      <article class="case">
+        <div class="words">
+          <h3>WinGuard, intrusion detection for Windows</h3>
+          <p>A complete host-based detection system, written in Python and running fully offline. It reads Windows and Sysmon events in real time and checks each one with Sigma rules, YARA scans and an Isolation Forest model trained on that machine's normal activity.</p>
+          <p>Related alerts are joined into incidents, mapped to MITRE ATT&amp;CK and shown on a live dashboard.</p>
+          <p><a href="https://github.com/sefat101/Host-Based-Network-Intrusion-Detection-System-For-Windows">View WinGuard on GitHub</a></p>
+        </div>
+        <figure class="caught">
+          <div class="squares" role="img" aria-label="279 squares, 202 of them filled"></div>
+          <figcaption>Each square is one public attack recording. WinGuard detected 202 of the 279.</figcaption>
+        </figure>
         <dl class="results">
-          <div><dt>Attack recordings detected</dt><dd>202 of 279</dd></div>
           <div><dt>Detection rules loaded</dt><dd>2,272</dd></div>
           <div><dt>Events processed per second</dt><dd>about 1,800</dd></div>
           <div><dt>Alerts grouped into incidents</dt><dd>837 into 77</dd></div>
         </dl>
         <p class="note">Measured by replaying the public EVTX-ATTACK-SAMPLES dataset. False positives in daily use are not measured yet.</p>
-      </div>
-    </article>
+      </article>
 
-    <article class="study">
-      <h3>Eight neural networks for network intrusion detection</h3>
-      <p>An ongoing study on the CICIDS2017 traffic dataset. I implemented eight PyTorch architectures, including CNN-LSTM, CNN-GRU and a transformer, behind one interface so that every model is built and measured the same way.</p>
-      <p><a href="https://github.com/sefat101/Benchmarking_CICIDS2017">View the benchmark on GitHub</a></p>
-    </article>
+      <article class="study">
+        <h3>Eight neural networks for network intrusion detection</h3>
+        <div class="words">
+          <p>An ongoing study on the CICIDS2017 traffic dataset. I implemented eight PyTorch architectures, including CNN-LSTM, CNN-GRU and a transformer, behind one interface so that every model is built and measured the same way.</p>
+          <p><a href="https://github.com/sefat101/Benchmarking_CICIDS2017">View the benchmark on GitHub</a></p>
+        </div>
+      </article>
 
-    <h3 class="sub">Offensive security practice</h3>
+      <h3 class="sub">Offensive security practice</h3>
     <ul class="rows">
       <li><a href="https://github.com/sefat101/picoCTF">picoCTF</a><span>23 web challenges, including template injection, NoSQL injection and file upload</span></li>
       <li><a href="https://github.com/sefat101/tryhackme">TryHackMe</a><span>Machine write-ups, including Blue, Ignite and RootMe</span></li>
@@ -206,39 +270,43 @@
       <li><a href="https://github.com/sefat101/mifare_despare_8k_reading-">MIFARE DESFire reader</a><span>Reading 8K smart cards with an ESP32 and a PN532</span></li>
     </ul>
 
-    <div class="flags">
-    <figure class="event">
-      <div class="print"><img src="assets/phoenix-summit.webp" width="964" height="1280" loading="lazy" alt="Two people giving a thumbs up in front of the Phoenix Summit Dhaka 2025 sign"></div>
-      <figcaption>At Phoenix Summit, Dhaka, 2025</figcaption>
-    </figure>
-    <div>
-      <h3>Capture the flag competitions</h3>
-      <dl class="played">
-        <div><dt>SMP CTF 2024</dt><dd>27th of 106 teams with H4K2LIV3_Red, scoring 1,635 points in the selection round</dd></div>
-        <div><dt>Phoenix Summit CTF 2025</dt><dd>Competed with H4K2LIV3_Academy in the Red Team Village</dd></div>
-      </dl>
+      <div class="flags">
+        <figure>
+          <div class="frame still"><img src="assets/phoenix-summit.webp" width="964" height="1280" loading="lazy" alt="Two people giving a thumbs up in front of the Phoenix Summit Dhaka 2025 sign"></div>
+          <figcaption>At Phoenix Summit, Dhaka, 2025</figcaption>
+        </figure>
+        <div>
+          <h3>Capture the flag competitions</h3>
+          <dl class="played">
+            <div><dt>SMP CTF 2024</dt><dd>27th of 106 teams with H4K2LIV3_Red, scoring 1,635 points in the selection round</dd></div>
+            <div><dt>Phoenix Summit CTF 2025</dt><dd>Competed with H4K2LIV3_Academy in the Red Team Village</dd></div>
+          </dl>
+        </div>
+      </div>
     </div>
-    </div>
+    <div class="cross"></div>
   </section>
 
-  <div class="cross"></div>
-
-  <section id="development" class="wrap">
-    <div class="head ruled">
-      <h2>Development</h2>
-      <img class="emoji" src="assets/emoji-code.svg" width="256" height="256" alt="">
-    </div>
-    <article class="live">
-      <a class="night" href="https://ru-strangers.rubd.workers.dev/"><img src="assets/ru-strangers.webp" width="1312" height="690" loading="lazy" alt="RU Strangers home page: two students with phones meet on a campus road lit by a butterfly lamp"></a>
-      <div>
-        <h3>RU Strangers</h3>
-        <p>A live, anonymous one-to-one chat for University of Rajshahi students, in Bangla and English.</p>
-        <p>Only RU student email accounts can sign in. Users are matched in real time, and no messages, names or email addresses are stored.</p>
-        <p>I designed, built and deployed it as an independent student project.</p>
-        <p><a href="https://ru-strangers.rubd.workers.dev/">Visit RU Strangers</a></p>
+  <section id="development" data-ground="light">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>Development</h2>
+          <p class="intro">Software that I design, build and deploy myself.</p>
+        </div>
+        <img class="emoji" src="assets/emoji-code.svg" width="256" height="256" alt="">
       </div>
-    </article>
-    <h3 class="sub">More projects on GitHub</h3>
+      <article class="live">
+        <a class="frame product" href="https://ru-strangers.rubd.workers.dev/"><img src="assets/ru-strangers.webp" width="1312" height="690" loading="lazy" alt="RU Strangers home page: two students with phones meet on a campus road lit by a butterfly lamp"></a>
+        <h3>RU Strangers</h3>
+        <div class="words">
+          <p>A live, anonymous one-to-one chat for University of Rajshahi students, in Bangla and English.</p>
+          <p>Only RU student email accounts can sign in. Users are matched in real time, and no messages, names or email addresses are stored.</p>
+          <p>I designed, built and deployed it as an independent student project.</p>
+          <p><a href="https://ru-strangers.rubd.workers.dev/">Visit RU Strangers</a></p>
+        </div>
+      </article>
+      <h3 class="sub">More projects on GitHub</h3>
     <ul class="rows">
       <li><a href="https://github.com/sefat101/pytorch-for-beginners">PyTorch for beginners</a><span>Ten notebooks that teach deep learning step by step, from a first network to graph models</span></li>
       <li><a href="https://github.com/sefat101/LOG-theGacherguri">LOG chat</a><span>Full-stack chat application with accounts and online status, in PHP, JavaScript and MySQL</span></li>
@@ -246,20 +314,19 @@
       <li><a href="https://github.com/sefat101/Digital_Image_Processing_Lab">Digital image processing</a><span>Enhancement, Fourier filtering, restoration, compression and segmentation in Python</span></li>
       <li><a href="https://github.com/sefat101/Testing_api_server">ESP8266 API client</a><span>JSON over HTTPS from a microcontroller, with automatic reconnection</span></li>
     </ul>
-    <p class="more"><a href="https://github.com/sefat101?tab=repositories">All repositories on GitHub</a></p>
+      <p class="more"><a href="https://github.com/sefat101?tab=repositories">All repositories on GitHub</a></p>
+    </div>
+    <div class="cross"></div>
   </section>
 
-  <div class="cross"></div>
-
-  <section id="certificates" class="wrap">
-    <h2>Awards and certificates</h2>
-    <ul class="wall">
-      <li class="prize">
-        <figure>
-          <div class="print"><img src="assets/icrpset-prize.webp" width="1126" height="563" loading="lazy" alt="Six people in front of the ICRPSET 2022 banner. Four of them hold crests, and one also holds a runners-up board."></div>
-          <figcaption>Receiving the runner-up award at the ICRPSET 2022 international conference</figcaption>
-        </figure>
-      </li>
+  <section id="certificates" data-ground="dark">
+    <div class="wrap">
+      <h2>Awards</h2>
+      <figure class="prize">
+        <div class="frame still"><img src="assets/icrpset-prize.webp" width="1126" height="563" loading="lazy" alt="Six people in front of the ICRPSET 2022 banner. Four of them hold crests, and one also holds a runners-up board."></div>
+        <figcaption>Receiving the runner-up award at the ICRPSET 2022 international conference</figcaption>
+      </figure>
+      <ul class="wall">
       <li>
         <button type="button" data-full="assets/cert-icrpset-runner-up.webp"><img src="assets/cert-icrpset-runner-up.webp" width="1400" height="984" loading="lazy" alt="Open the ICRPSET 2022 runner-up certificate"></button>
         <h3>Runner-up, idea and poster presentation</h3>
@@ -290,22 +357,24 @@
         <h3>Line follower robotics</h3>
         <p>Udemy. February 2024.</p>
       </li>
-    </ul>
+      </ul>
+    </div>
+    <div class="cross"></div>
   </section>
 
-  <div class="cross"></div>
-
-  <section id="contact" class="wrap contact">
-    <div>
-      <h2>Contact</h2>
-      <p class="lead">I am open to engineering roles, internships and research in embedded systems, security and machine learning.</p>
+  <section id="contact" data-ground="sun">
+    <div class="wrap">
+      <div class="hello">
+        <h2>Contact</h2>
+        <p class="lead">I am open to engineering roles, internships and research in embedded systems, security and machine learning.</p>
+      </div>
+      <div class="podium" aria-hidden="true">
+        <p class="bubble">Thanks for visiting. Let's talk.</p>
+        <div class="pop"><img src="assets/emoji-wave.svg" width="256" height="256" alt=""></div>
+        <div class="finish" data-finish></div>
+      </div>
       <p class="address"><a href="mailto:mdshamiurrahmansefat4039@gmail.com">mdshamiurrahmansefat4039<wbr>@gmail.com</a></p>
-      <p class="address"><a href="https://github.com/sefat101">github.com/sefat101</a></p>
-    </div>
-    <div class="podium" aria-hidden="true">
-      <p class="bubble">Thanks for visiting. Let's talk.</p>
-      <div class="pop"><img src="assets/emoji-wave.svg" width="256" height="256" alt=""></div>
-      <div class="finish" data-finish></div>
+      <p class="address small"><a href="https://github.com/sefat101">github.com/sefat101</a></p>
     </div>
   </section>
 </main>
@@ -315,6 +384,7 @@
   <img alt="">
 </dialog>
 
-<script src="script.js?v=eeb9c379" defer></script>
+<script src="lab.js?v=450973e4" defer></script>
+<script src="script.js?v=d28d0f9b" defer></script>
 </body>
 </html>

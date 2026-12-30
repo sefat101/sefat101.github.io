@@ -48,6 +48,12 @@
     }
   }
 
+  // Which floor a point is on decides the colour of the line there.
+  const floors = { dark: ["#fff", "#000"], light: ["#000", "#fff"], sun: ["#000", "#f7b90b"] };
+  let bands = [];
+  const bandAt = (y) => { let i = 0; while (i < bands.length - 1 && y >= bands[i].b) i++; return i; };
+  const lineAt = (y) => floors[bands[bandAt(y)].kind];
+
   let ring = [], road = [], exitAt = 0, knots = [], roadEnd = 0, ringEnd = 0, size = 98, tape = 13;
 
   const add = (name, at) => {
@@ -56,13 +62,19 @@
     svg.append(e);
   };
   function ink(points, closed) {
-    for (let i = 0; i < points.length - 1;) {
-      const kind = points[i + 1].ink;
-      let d = `M${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}`, j = i + 1;
-      while (j < points.length && points[j].ink === kind) { d += `L${points[j].x.toFixed(1)} ${points[j].y.toFixed(1)}`; j++; }
-      if (kind) add("path", { d: d + (closed ? "Z" : ""), fill: "none", stroke: kind === 2 ? "#fff" : "#000", "stroke-width": tape, "stroke-linejoin": "miter" });
-      i = j - 1;
+    let d = "", kind = 0, band = 0;
+    const flush = () => { if (d && kind) add("path", { d, fill: "none", stroke: floors[bands[band].kind][kind === 2 ? 1 : 0], "stroke-width": tape, "stroke-linejoin": "miter" }); d = ""; };
+    const list = closed ? [...points, points[1]] : points;
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i], ba = bandAt(a.y), bb = bandAt(b.y);
+      if (!d || b.ink !== kind || ba !== band) { flush(); kind = b.ink; band = ba; d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)}`; }
+      if (bb !== ba) { // the line changes colour exactly where the floor does
+        const y = bands[Math.min(ba, bb)].b, t = (y - a.y) / (b.y - a.y), x = a.x + (b.x - a.x) * t;
+        d += `L${x.toFixed(1)} ${y}`; flush(); band = bb; d = `M${x.toFixed(1)} ${y}`;
+      }
+      d += `L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
     }
+    flush();
   }
 
   // The hard parts of a competition course, one per crossing.
@@ -89,7 +101,7 @@
     },
     swap: (p, b, dir) => {
       const y = p.end.y, a = p.end.x, x1 = a + (b - a) * .24, x2 = a + (b - a) * .76;
-      add("rect", { x: Math.min(x1, x2), y: y - 50, width: Math.abs(x2 - x1), height: 100 });
+      add("rect", { x: Math.min(x1, x2), y: y - 56, width: Math.abs(x2 - x1), height: 112, fill: lineAt(y)[0] });
       p.line(x1, y); p.ink = 2; p.wave(x2, (t) => 24 * Math.sin(t * Math.PI * 4) * ease(t * 4) * ease((1 - t) * 4)); p.ink = 1; p.line(b, y);
     },
     steps: (p, b, dir) => {
@@ -100,12 +112,12 @@
     },
     crossroads: (p, b) => {
       const y = p.end.y, a = p.end.x;
-      for (const f of [.2, .35, .5, .65, .8]) add("rect", { x: a + (b - a) * f - tape / 2, y: y - 42, width: tape, height: 84 });
+      for (const f of [.2, .35, .5, .65, .8]) add("rect", { x: a + (b - a) * f - tape / 2, y: y - 46, width: tape, height: 92, fill: lineAt(y)[0] });
       p.line(b, y);
     },
     chirp: (p, b) => p.wave(b, (t) => 34 * Math.sin(Math.PI * 2 * (1.2 * t + 3.8 * t * t)) * ease(t * 4) * ease((1 - t) * 7))
   };
-  const order = ["wave", "gaps", "loop", "zigzag", "swap", "steps", "crossroads", "loops", "chirp"];
+  const order = ["wave", "swap", "gaps", "loop", "zigzag", "steps", "crossroads", "loops", "chirp", "wave"];
 
   function layTrack() {
     const w = root.clientWidth, h = document.body.scrollHeight, big = wide.matches;
@@ -113,6 +125,7 @@
     tape = css("--tape-w"); size = css("--bot");
     svg.replaceChildren();
     svg.setAttribute("width", w); svg.setAttribute("height", h);
+    bands = [...document.querySelectorAll("[data-ground]")].map((el) => ({ ...box(el), kind: el.dataset.ground }));
 
     // The lap around the portrait
     const f = box($("[data-orbit]")), cx = (f.l + f.r) / 2, cy = (f.t + f.b) / 2;
@@ -130,8 +143,8 @@
     ink(ring, true);
 
     // The way out and down the page
-    const [ex, ey] = c[7], end = box($("[data-finish]")), fy = (end.t + end.b) / 2, fx = (end.l + end.r) / 2 + size * .3;
-    const column = box($(".hero")), left = column.l / 2, right = (column.r + w) / 2, crosses = [...document.querySelectorAll(".cross")].map(box);
+    const [ex, ey] = c[7], end = box($("[data-finish]")), fy = (end.t + end.b) / 2; let fx = (end.l + end.r) / 2;
+    const column = box($("[data-column]")), left = column.l / 2, right = (column.r + w) / 2, crosses = [...document.querySelectorAll(".cross")].map(box);
     let side = big ? right : left;
     pen = new Pen(ex, ey); knots = [[ey, 0]];
     const drop = big ? 130 : 90, tx = (c[8][0] - c[6][0]) / 6, ty = (c[8][1] - c[6][1]) / 6;
@@ -139,7 +152,7 @@
     knots.push([ey + drop, pen.end.s]);
 
     if (big) {
-      const r = 64;
+      const r = 72;
       crosses.forEach((b, i) => {
         const kind = order[i % order.length], other = side === right ? left : right, dir = Math.sign(other - side);
         const y = b.t + (b.b - b.t) * (kind === "loop" || kind === "loops" ? .74 : .5);
@@ -151,7 +164,7 @@
         const over = Math.max(0, b.b - y - r); pen.line(side, y + r + over);
         knots.push([y + r + over, pen.end.s]);
       });
-      const dir = Math.sign(fx - side);
+      const dir = Math.sign(fx - side); fx += dir * size * .3;
       pen.line(side, fy - r); knots.push([fy - r, pen.end.s]);
       pen.bend(side, fy, side + dir * r, fy); pen.line(fx, fy);
     } else {
@@ -169,15 +182,15 @@
         }
         pen.line(side, b.b); knots.push([b.b, pen.end.s]);
       });
-      pen.line(side, fy - 24); knots.push([fy - 24, pen.end.s]);
+      fx += size * .3; pen.line(side, fy - 24); knots.push([fy - 24, pen.end.s]);
       pen.bend(side, fy, side + 24, fy); pen.line(fx, fy);
     }
     knots.push([fy, pen.end.s]);
     road = pen.p; roadEnd = pen.end.s;
     ink(road);
-    add("rect", { x: end.l, y: end.t, width: end.r - end.l, height: end.b - end.t });
+    add("rect", { x: end.l, y: end.t, width: end.r - end.l, height: end.b - end.t, fill: "#000" });
 
-    const px = Math.round(size * 5), dpr = Math.min(2, devicePixelRatio || 1);
+    const px = Math.round(size * 7), dpr = Math.min(2, devicePixelRatio || 1);
     light.width = light.height = px * dpr; light.style.width = light.style.height = px + "px";
     pos = ratio * roadEnd; lap = lapRatio * ringEnd; trail = [];
     aim(); wake();
@@ -185,7 +198,7 @@
 
   /* ---------- driving ---------- */
   let onRing = true, lap = 0, pos = 0, goal = 0, v = 0, way = 1, held = false;
-  let th = null, om = 0, trail = [], last = 0, frame = 0, party = 0, done = false;
+  let th = null, om = 0, trail = [], last = 0, frame = 0, party = 0, done = false, poked = -1e4, yaw = 0, seat = [0, 0];
 
   function at(list, s) {
     let a = 0, b = list.length - 1;
@@ -237,7 +250,7 @@
     } else {
       const gap = goal - pos;
       if (Math.abs(step) >= Math.abs(gap) && Math.sign(step) === Math.sign(gap)) { pos = goal; v = 0; } else pos = clamp(pos + step, 0, roadEnd);
-      if (goal === 0 && pos <= .5) { onRing = true; lap = exitAt; v = 0; }
+      if (goal === 0 && pos <= 1.5) { onRing = true; lap = exitAt; v = 0; }
     }
     if (v > 60) way = 1; else if (v < -60) way = -1;
 
@@ -247,20 +260,33 @@
     if (th === null) { th = face; om = 0; }
     // The body swings behind the sensors like a real one: a spring with a little overshoot.
     const k = 240 * (1 + Math.abs(v) / 420), n = Math.ceil(dt / .006);
-    for (let i = 0; i < n; i++) { om += (wrap(face - th) * k - om * 1.15 * Math.sqrt(k)) * dt / n; th += om * dt / n; }
+    for (let i = 0; i < n; i++) { om += (wrap(face - th) * k - om * (1.15 - .75 * (window.robotMood ? window.robotMood.rough : 0)) * Math.sqrt(k)) * dt / n; th += om * dt / n; }
 
-    const sway = 1.9 * Math.sin((onRing ? lap : pos) / 19) * rush, nose = size * .3;
+    const mood = window.robotMood || { rough: 0 }, sway = (1.9 + mood.rough * size * .24) * Math.sin((onRing ? lap : pos) / (19 + mood.rough * 34)) * rush, nose = size * .3;
     const fx = p.x - Math.sin(p.a) * sway, fy = p.y + Math.cos(p.a) * sway;
     const bx = fx - Math.cos(th) * nose, by = fy - Math.sin(th) * nose;
-    bot.style.transform = `translate(${(bx - size / 2).toFixed(1)}px, ${(by - size / 2).toFixed(1)}px) rotate(${(th - Math.PI / 2).toFixed(4)}rad)`;
-    shine(bx, by, fx, fy, now, Math.abs(v));
+    const turned = clamp((now - poked) / 900, 0, 1);
+    yaw = th + (turned < 1 ? Math.PI * 4 * (1 - (1 - turned) ** 3) : 0);
+    bot.style.transform = `translate(${(bx - size / 2).toFixed(1)}px, ${(by - size / 2).toFixed(1)}px) rotate(${(yaw - Math.PI / 2).toFixed(4)}rad)`;
+    seat = [bx, by]; shine(bx, by, fx, fy, now, Math.abs(v));
 
     const parked = !onRing && pos >= roadEnd - 1;
     if (parked && !done) { done = true; party = calm.matches ? 0 : now + 1500; root.classList.add("finished"); }
     if (!parked && pos < roadEnd - 400) done = false;
 
-    return Math.abs(v) > .5 || Math.abs(wrap(face - th)) > .004 || Math.abs(om) > .02 || trail.length > 0 || party > now || (onRing && !held && !calm.matches) || Math.abs(goal - (onRing ? 0 : pos)) > .6;
+    return Math.abs(v) > .5 || Math.abs(wrap(face - th)) > .004 || Math.abs(om) > .02 || trail.length > 0 || party > now || now - poked < 950 || (onRing && !held && !calm.matches) || Math.abs(goal - (onRing ? 0 : pos)) > .6;
   }
+
+  // The headlight beam, worked out once: bright in the middle, fading to the sides and with distance.
+  const beam = document.createElement("canvas"); beam.width = beam.height = 320;
+  { const g = beam.getContext("2d"), px = g.createImageData(320, 320);
+    for (let y = 0; y < 320; y++) for (let x = 0; x < 320; x++) {
+      const dx = x + .5, dy = y - 159.5, d = Math.hypot(dx, dy) / 320, a = Math.atan2(dy, dx) / .27, i = (y * 320 + x) * 4;
+      px.data[i] = 255; px.data[i + 1] = 246; px.data[i + 2] = 222; px.data[i + 3] = d < 1 ? 215 * (1 - d) ** 1.7 * Math.exp(-a * a) : 0;
+    }
+    g.putImageData(px, 0, 0); }
+
+  const turnedAway = (now) => now - poked < 900;
 
   // White sensor light on the floor, and red and yellow streaks from the two wheels.
   function shine(bx, by, fx, fy, now, speed) {
@@ -269,9 +295,10 @@
     light.style.transform = `translate(${ox}px, ${oy}px)`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, half * 2, half * 2);
 
+    if (turnedAway(now)) { fx = bx + Math.cos(yaw) * size * .3; fy = by + Math.sin(yaw) * size * .3; }
     if (!calm.matches) {
-      const c = Math.cos(th), s = Math.sin(th), back = size * .14, out = size * .43;
-      if (speed > 90) trail.push({ t: now, r: [bx - c * back - s * out, by - s * back + c * out], y: [bx - c * back + s * out, by - s * back - c * out] });
+      const c = Math.cos(yaw), s = Math.sin(yaw), back = size * .14, out = size * .43;
+      if (speed > 90 || turnedAway(now)) trail.push({ t: now, r: [bx - c * back - s * out, by - s * back + c * out], y: [bx - c * back + s * out, by - s * back - c * out] });
       trail = trail.filter((k) => now - k.t < 420);
       let run = 0;
       for (let i = trail.length - 1; i > 0; i--) {
@@ -290,9 +317,16 @@
         ctx.fillStyle = g; ctx.beginPath(); [...one, ...two].forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
       }
     }
-    const gx = fx - ox + Math.cos(th) * size * .1, gy = fy - oy + Math.sin(th) * size * .1, r = size * .62;
-    const g = ctx.createRadialGradient(gx, gy, size * .08, gx, gy, r);
-    g.addColorStop(0, "rgba(255,255,255,.92)"); g.addColorStop(.45, "rgba(240,247,255,.5)"); g.addColorStop(1, "rgba(235,244,255,0)");
+    const floor = bands.length ? bands[bandAt(by)] : { kind: "light" }, night = floor.kind === "dark", gx = fx - ox + Math.cos(yaw) * size * .06, gy = fy - oy + Math.sin(yaw) * size * .06;
+    const flash = Math.max(0, 1 - (now - poked) / 900);
+    if (night) { // on the black floor the lamps throw a soft beam, and it stops where the black floor does
+      const len = size * (2.8 + flash * .6);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, floor.t - oy, half * 2, floor.b - floor.t); ctx.clip();
+      ctx.translate(gx - Math.cos(yaw) * size * .2, gy - Math.sin(yaw) * size * .2); ctx.rotate(yaw); ctx.drawImage(beam, 0, -len / 2, len, len);
+      ctx.restore();
+    }
+    const r = size * (night ? .6 : .7) * (1 + flash * .7), g = ctx.createRadialGradient(gx, gy, size * .06, gx, gy, r), tint = night ? "255,250,232" : "255,222,110";
+    g.addColorStop(0, `rgba(${tint},.96)`); g.addColorStop(.45, `rgba(${tint},.5)`); g.addColorStop(1, `rgba(${tint},0)`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill();
   }
 
@@ -321,6 +355,26 @@
     stop.hidden = false;
     stop.addEventListener("click", () => { held = !held; stop.textContent = held ? "Resume animation" : "Pause animation"; wake(); });
   }
+
+  // Click or tap the robot anywhere on the page and it spins.
+  const near = (e) => Math.hypot(e.pageX - seat[0], e.pageY - seat[1]) < size * .55;
+  const free = (e) => !e.target.closest("a,button,input,label,canvas,video");
+  let press = null;
+  addEventListener("pointerdown", (e) => { press = near(e) && free(e) ? [e.clientX, e.clientY] : null; }, { passive: true });
+  addEventListener("pointerup", (e) => {
+    if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 9 && !calm.matches) { poked = performance.now(); wake(); }
+    press = null;
+  }, { passive: true });
+  addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") document.body.style.cursor = near(e) && free(e) ? "pointer" : ""; }, { passive: true });
+
+  /* ---------- colour arrives with the robot ---------- */
+  const grid = $(".squares"), bits = document.createDocumentFragment();
+  for (let i = 0; i < 279; i++) { const b = document.createElement("i"); if (i < 202) { b.className = "hit"; b.style.transitionDelay = i * 4 + "ms"; } bits.append(b); }
+  grid.append(bits);
+  const reach = new IntersectionObserver((list) => {
+    for (const e of list) e.target.classList.toggle(e.target === grid ? "on" : "lit", e.isIntersecting || e.boundingClientRect.top < 0);
+  }, { rootMargin: "0px 0px -34% 0px" });
+  document.querySelectorAll(".bay, .film, .product, .emoji, .squares").forEach((el) => reach.observe(el));
 
   /* ---------- looping clips: play only while visible, with a pause button ---------- */
   const watch = new IntersectionObserver((list) => {
