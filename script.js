@@ -117,7 +117,7 @@
     },
     chirp: (p, b) => p.wave(b, (t) => 34 * Math.sin(Math.PI * 2 * (1.2 * t + 3.8 * t * t)) * ease(t * 4) * ease((1 - t) * 7))
   };
-  const order = ["wave", "swap", "gaps", "loop", "zigzag", "steps", "crossroads", "loops", "chirp", "wave"];
+  const order = ["wave", "swap", "zigzag", "loops", "steps", "chirp"];
 
   function layTrack() {
     const w = root.clientWidth, h = document.body.scrollHeight, big = wide.matches;
@@ -399,14 +399,19 @@
     watch.observe(c);
   }
 
-  /* ---------- certificates ---------- */
-  const viewer = $(".viewer"), large = viewer.querySelector("img");
+  /* ---------- larger view of certificates, robots and the card video ---------- */
+  const viewer = $(".viewer"), large = $(".large"), what = $(".what");
   for (const b of document.querySelectorAll("[data-full]")) {
     b.addEventListener("click", () => {
-      large.src = b.dataset.full;
-      large.alt = b.parentElement.querySelector("h3").textContent + ", certificate";
-      viewer.showModal();
+      const title = b.dataset.label || b.parentElement.querySelector("h3").textContent;
+      large.replaceChildren(...b.dataset.full.split(" ").map((url) => {
+        const e = document.createElement(url.endsWith(".mp4") ? "video" : "img");
+        if (e.tagName === "VIDEO") { e.controls = e.autoplay = e.playsInline = true; e.poster = url.replace(".mp4", ".webp"); e.setAttribute("aria-label", title); } else e.alt = title;
+        e.src = url; return e;
+      }));
+      what.textContent = title; viewer.classList.toggle("built", b.classList.contains("bay")); viewer.showModal();
     });
   }
+  viewer.addEventListener("close", () => large.replaceChildren());
   viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
 })();

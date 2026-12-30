@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://sefat101.github.io/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=eda79269">
+<link rel="stylesheet" href="style.css?v=2c5c0575">
 </head>
 <body>
 <a class="skip" href="#robots">Skip to projects</a>
@@ -139,90 +139,51 @@
   </section>
 
   <section id="robots" data-ground="light">
-    <div class="wrap"><h2>Robots</h2><p class="intro">Five builds, taken from soldered sensors to a tuned control loop.</p></div>
+    <div class="wrap">
+      <h2>Robots</h2>
+      <p class="intro">Five builds, taken from soldered sensors to a tuned control loop. Open any picture to see it larger.</p>
 
-    <article class="wrap build">
-        <figure class="full">
-          <div class="frame bay"><img src="assets/ir-array-board.webp" width="1240" height="398" loading="lazy" alt="Hand-soldered perfboard with twelve infrared sensors, resistors, and red and white signal wires running to one connector"></div>
-          <figcaption>The 12-channel array, soldered by hand on perfboard</figcaption>
-        </figure>
-        <figure class="">
-          <div class="frame bay"><img src="assets/ir-robot-top.webp" width="860" height="816" loading="lazy" alt="The robot from above, with a ribbon of coloured wires going from the sensor array to the ESP32 and motor driver"></div>
-          <figcaption>Control side, with the ESP32 and motor driver</figcaption>
-        </figure>
-        <figure class="">
-          <div class="frame bay"><img src="assets/ir-robot-under.webp" width="860" height="1013" loading="lazy" alt="Underside of the robot, showing the sensor array, three lithium cells, two wheels and the ball caster"></div>
-          <figcaption>Underside, with the array, battery pack and drive wheels</figcaption>
-        </figure>
-      <h3>Line follower with a custom sensor array</h3>
-      <div class="words">
-        <p>I designed and hand-soldered this 12-channel infrared array. Eight sensors across the front measure the line position, and two set back on each side cover sharp turns.</p>
-        <p>An ESP32 reads all twelve channels and drives the wheels through an L298N, powered by three lithium-ion cells.</p>
-      </div>
-    </article>
-    <div class="cross"></div>
+      <div class="builds">
+        <article class="build half">
+          <div class="shots">
+            <button type="button" class="frame bay" data-full="assets/ir-array-board.webp" data-label="Hand-soldered 12-channel infrared array"><img src="assets/ir-array-board.webp" width="1240" height="398" loading="lazy" alt="Open: Hand-soldered 12-channel infrared array"></button>
+            <button type="button" class="frame bay" data-full="assets/ir-robot-under.webp assets/ir-robot-top.webp" data-label="Both sides of the robot, with the array, battery pack, ESP32 and motor driver"><img src="assets/ir-robot-under.webp" width="860" height="1013" loading="lazy" alt="Open: Both sides of the robot, with the array, battery pack, ESP32 and motor driver"></button>
+          </div>
+          <h3>Line follower with a custom sensor array</h3>
+          <p>I designed and hand-soldered this 12-channel infrared array. Eight sensors read the line and four cover sharp turns. An ESP32 reads all twelve and drives the wheels through an L298N.</p>
+        </article>
 
-    <article class="wrap build">
-        <figure class="">
-          <div class="frame bay"><img src="assets/line-follower.webp" width="835" height="693" loading="lazy" alt="Two-wheeled line follower seen from above, with a curved sensor array in front, a wired perfboard, and one yellow and one red wheel"></div>
-          <figcaption>Top view, with the 12-channel array at the front</figcaption>
-        </figure>
-        <figure>
-          <div class="frame film"><video src="assets/lfr-dance.mp4" poster="assets/lfr-dance.webp" width="960" height="540" muted loop playsinline preload="metadata" data-auto aria-label="The line follower wiggles from side to side with its white sensor lights on"></video>
+        <article class="build half">
+          <div class="shots">
+            <button type="button" class="frame bay" data-full="assets/line-follower.webp" data-label="Advanced line follower from above, with the 12-channel array at the front"><img src="assets/line-follower.webp" width="835" height="693" loading="lazy" alt="Open: Advanced line follower from above, with the 12-channel array at the front"></button>
+            <div class="frame film"><video src="assets/lfr-dance.mp4" poster="assets/lfr-dance.webp" width="960" height="540" muted loop playsinline preload="metadata" data-auto aria-label="The line follower wiggles from side to side with its white sensor lights on"></video>
 <button type="button" class="toggle" hidden>Pause</button></div>
-          <figcaption>Start-up sweep with the sensor lights on</figcaption>
-        </figure>
-      <h3>Advanced line follower</h3>
-      <div class="words">
-        <p>My own firmware on an ESP32, with a 12-channel visible-light array, a TB6612FNG driver and two N20 gear motors.</p>
-        <p>It calibrates every sensor at start-up, locates the line with an adaptive threshold and a weighted centroid, and steers with PID. It slows for sharp turns and searches for the line if it loses it.</p>
-        <p>The robot also hosts a <span class="nb">Wi-Fi</span> dashboard, so I can tune its PID gains from a phone while it runs.</p>
-        <p><a href="https://github.com/sefat101/LFR_ESP32">Read the firmware and wiring guide</a></p>
-      </div>
-    </article>
-    <div class="cross"></div>
+          </div>
+          <h3>Advanced line follower</h3>
+          <p>My own ESP32 firmware, with a TB6612FNG driver and N20 motors. It calibrates itself, steers with PID, searches for a lost line and hosts a <span class="nb">Wi-Fi</span> page for live tuning.</p>
+          <p class="acts"><a href="https://github.com/sefat101/LFR_ESP32">Read the firmware and wiring guide</a></p>
+        </article>
 
-    <article class="wrap build solo">
-        <figure class="">
-          <div class="frame bay"><img src="assets/fire-robot.webp" width="790" height="1029" loading="lazy" alt="Four-wheeled robot with three flame sensors in front, an Arduino Uno, a motor driver, a relay, and a clear water cup with a tube at the back"></div>
-          <figcaption>Three-way flame sensing with an onboard water supply</figcaption>
-        </figure>
-      <div class="words">
-        <h3>Fire-fighting robot</h3>
-        <p>An autonomous robot that locates a flame and responds with water.</p>
-        <p>Three flame sensors cover the left, centre and right. An Arduino Uno steers toward the fire, aims with a servo and switches the pump through a relay.</p>
-      </div>
-    </article>
-    <div class="cross"></div>
+        <article class="build">
+          <button type="button" class="frame bay" data-full="assets/fire-robot.webp" data-label="Fire-fighting robot with three flame sensors and an onboard water supply"><img src="assets/fire-robot.webp" width="790" height="1029" loading="lazy" alt="Open: Fire-fighting robot with three flame sensors and an onboard water supply"></button>
+          <h3>Fire-fighting robot</h3>
+          <p>Three flame sensors cover the left, centre and right. An Arduino Uno steers toward the fire, aims with a servo and switches the water pump through a relay.</p>
+        </article>
 
-    <article class="wrap build">
-        <figure class="">
-          <div class="frame bay"><img src="assets/rfid-reader.webp" width="1240" height="770" loading="lazy" alt="Breadboard with a NodeMCU, a blue RC522 card reader and a two-line LCD screen"></div>
-          <figcaption>NodeMCU, RC522 reader and I2C display</figcaption>
-        </figure>
-        <figure>
-          <div class="frame film"><video src="assets/rfid-tap.mp4" poster="assets/rfid-tap.webp" width="960" height="540" controls playsinline preload="metadata" aria-label="A card is held to the reader, the buzzer beeps and the screen changes"></video></div>
-          <figcaption>Reading a card in real time. Card details are blurred for privacy.</figcaption>
-        </figure>
-      <h3>RFID reader and bus fare system</h3>
-      <div class="words">
-        <p>A NodeMCU reads each card through an RC522, shows the result on screen and confirms it with a tone.</p>
-        <p>I then built a contactless bus fare system on an ESP32. It registers new cards, deducts fares, enforces a daily limit, rejects low balances and keeps its records through a power cut.</p>
-        <p><a href="https://github.com/sefat101/RFID_BUS_TICKETING">Read the bus fare code</a></p>
-      </div>
-    </article>
-    <div class="cross"></div>
+        <article class="build">
+          <button type="button" class="frame bay" data-full="assets/rfid-reader.webp" data-label="RFID reader built from a NodeMCU, an RC522 and an I2C display"><img src="assets/rfid-reader.webp" width="1240" height="770" loading="lazy" alt="Open: RFID reader built from a NodeMCU, an RC522 and an I2C display"></button>
+          <h3>RFID reader and bus fare system</h3>
+          <p>A NodeMCU reads each card and confirms it with a tone. My ESP32 bus fare system then deducts fares, enforces a daily limit and keeps its records through a power cut.</p>
+          <p class="acts"><button type="button" data-full="assets/rfid-tap.mp4" data-label="Reading a card in real time. Card details are blurred for privacy.">Watch it read a card</button> <a href="https://github.com/sefat101/RFID_BUS_TICKETING">Read the code</a></p>
+        </article>
 
-    <article class="wrap build solo flip">
-        <figure class="">
-          <div class="frame bay"><img src="assets/rc-car.webp" width="940" height="832" loading="lazy" alt="Four-wheeled car with yellow motors and a NodeMCU board mounted upright in the middle"></div>
-          <figcaption>NodeMCU controller, L298N driver and four geared motors</figcaption>
-        </figure>
-      <div class="words">
-        <h3><span class="nb">Wi-Fi</span> remote-control car</h3>
-        <p>A four-motor car driven over <span class="nb">Wi-Fi</span>. A NodeMCU receives the commands and controls the motors through an L298N driver.</p>
+        <article class="build">
+          <button type="button" class="frame bay" data-full="assets/rc-car.webp" data-label="Wi-Fi car with a NodeMCU controller, an L298N driver and four geared motors"><img src="assets/rc-car.webp" width="940" height="832" loading="lazy" alt="Open: Wi-Fi car with a NodeMCU controller, an L298N driver and four geared motors"></button>
+          <h3><span class="nb">Wi-Fi</span> remote-control car</h3>
+          <p>A four-motor car driven over <span class="nb">Wi-Fi</span>. A NodeMCU receives the commands and controls the motors through an L298N driver.</p>
+        </article>
       </div>
-    </article>
+    </div>
     <div class="cross"></div>
   </section>
 
@@ -381,12 +342,12 @@
   </section>
 </main>
 
-<dialog class="viewer" aria-label="Certificate">
-  <form method="dialog"><button>Close</button></form>
-  <img alt="">
+<dialog class="viewer" aria-label="Larger view">
+  <form method="dialog"><p class="what"></p><button>Close</button></form>
+  <div class="large"></div>
 </dialog>
 
 <script src="lab.js?v=1d31086d" defer></script>
-<script src="script.js?v=c1e77001" defer></script>
+<script src="script.js?v=3b738af0" defer></script>
 </body>
 </html>
