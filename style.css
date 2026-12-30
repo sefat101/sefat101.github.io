@@ -33,7 +33,7 @@ ul { padding: 0; list-style: none; }
 .nb { white-space: nowrap; }
 
 h1, h2, h3 { color: var(--ink); text-wrap: balance; }
-h1 { font-weight: 900; font-size: min((100vw - 2 * var(--side) - clamp(290px, 27vw, 372px) - 48px) * .158, 7.2rem); line-height: .86; letter-spacing: -.045em; }
+h1 { font-weight: 900; font-size: min((100vw - 2 * var(--side)) * .155, 8.9rem); line-height: .86; letter-spacing: -.045em; }
 h2 { font-weight: 900; font-size: clamp(3.4rem, 9.6vw, 8.6rem); line-height: .86; letter-spacing: -.05em; margin-left: -.04em; }
 h3 { font-weight: 850; font-size: clamp(1.7rem, 2.9vw, 2.5rem); line-height: 1.04; letter-spacing: -.025em; }
 p { max-width: 38em; text-wrap: pretty; }
@@ -73,14 +73,16 @@ a:hover { background: var(--yellow); color: #000; text-decoration-color: #000; }
   .robot-switch { padding: .75rem 0; }
   .acts a, .acts button { padding-block: .5rem .35rem; }
 }
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 23.25rem); gap: 3rem; align-items: center; padding-top: 1.7rem; }
-.hero-text .lead { margin-top: 1.8rem; }
-.hero-text p:not(.lead) { margin-top: 1.1rem; }
+.stage { display: grid; grid-template-columns: 12.2rem minmax(0, 1fr); gap: 2.3rem 2.4rem; align-items: center; }
+.stage h1 { grid-column: 1 / -1; }
+.hero-text p { max-width: 42em; }
+.hero-text .who { margin-top: .55rem; }
+.hero-text .links { margin-top: .5rem; }
 .links { display: flex; flex-wrap: wrap; gap: .8rem; padding-top: .9rem; }
 .button { display: inline-block; padding: .92rem 1.5rem .78rem; border: 4px solid var(--ink); color: var(--ink); font-weight: 800; font-size: 1.12rem; line-height: 1; text-decoration: none; }
 .button.solid { background: var(--yellow); border-color: var(--yellow); color: #000; }
 .button:hover { background: var(--ink); border-color: var(--ink); color: #000; }
-.portrait { align-self: center; }
+.frame.portrait { --tape-w: 9px; background: var(--yellow); }
 .lap { display: grid; place-items: center; padding-top: max(4.3rem, var(--bot) * .62); }
 .lap > * { grid-area: 1 / 1; }
 .oval { width: 100%; height: 164px; }
@@ -140,7 +142,7 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 28px; hei
 .lab .note { margin-top: 1.8rem; }
 
 section > .wrap:first-child { padding-top: 6.5rem; }
-.hero > .wrap:first-child { padding-top: 1.4rem; }
+.hero > .wrap:first-child { padding-top: 1.9rem; }
 
 /* Skills */
 .skills { margin-top: 3.2rem; border-top: 4px solid var(--ink); }
@@ -236,6 +238,9 @@ section > .wrap:first-child { padding-top: 6.5rem; }
 .finished .bubble { opacity: 1; }
 
 /* Narrow screens: the line runs down the left edge and swings out wherever there is room */
+/* Short laptop screens: keep the robot on the first screen */
+@media (min-width: 1000px) and (max-height: 680px) { h1 { font-size: 5.6rem; } .stage { gap: 1.5rem 2.2rem; grid-template-columns: 10.6rem minmax(0, 1fr); } .hero > .wrap:first-child { padding-top: 1.1rem; } .lap { padding-top: calc(var(--bot) * .58); } }
+
 /* Big desktop monitors: everything grows together */
 @media (min-width: 1700px) { :root { --wide: 1300px; --side: 158px; font-size: 112.5%; } }
 @media (min-width: 2300px) { :root { --wide: 1500px; --side: 180px; font-size: 130%; } }
@@ -245,8 +250,8 @@ section > .wrap:first-child { padding-top: 6.5rem; }
   .build h3 { font-size: 1.3rem; }
   :root { --tape-w: 10px; --bot: 58px; }
   .wrap { width: auto; margin-inline: 62px 26px; }
-  h1 { font-size: clamp(3.4rem, 8.6vw, 6.4rem); }
-  .stage { grid-template-columns: minmax(0, 1fr) 280px; gap: 2.4rem; padding-top: 2.2rem; }
+  h1 { font-size: min((100vw - 88px) * .155, 8rem); }
+  .stage { grid-template-columns: 184px minmax(0, 1fr); gap: 2rem; }
   .lap { padding-top: 3.6rem; }
   .oval { height: 138px; }
   .links { gap: .5rem; }
@@ -269,13 +274,15 @@ section > .wrap:first-child { padding-top: 6.5rem; }
   .hero > .wrap:first-child { padding-top: 1.6rem; }
   body { font-size: 1.0625rem; }
   .wrap { margin-inline: 50px 20px; }
-  /* a compact profile: face and course side by side, then the name, so the robot is on the first screen */
-  .stage { grid-template-columns: 128px minmax(0, 1fr); gap: 1.5rem 1.6rem; }
+  /* name, then face and course side by side, so the robot is on the first screen */
+  h1 { font-size: calc((100vw - 70px) * .157); }
+  .stage { grid-template-columns: 112px minmax(0, 1fr); gap: 1.5rem 1.6rem; }
   .hero-text { display: contents; }
-  .portrait { grid-area: 1 / 1; --tape-w: 7px; }
-  .stage h1.name { margin-top: .5rem; }
-  .hero-text .who { grid-area: 1 / 2; align-self: center; margin: 0; line-height: 1.42; }
-  .stage h1, .hero-text .lead, .hero-text .links { grid-column: 1 / -1; margin: 0; padding: 0; }
+  .frame.portrait { --tape-w: 7px; }
+  .hero-text .who { margin: 0; line-height: 1.42; }
+  .hero-text .lead, .hero-text .links { grid-column: 1 / -1; margin: 0; padding: 0; }
+  .hero-text .lead { order: 1; }
+  .hero-text .links { order: 2; }
   .lap { display: block; padding-top: 2.9rem; }
   .oval { height: 104px; }
   .hint { margin-top: 2.3rem; padding: 0; text-align: left; }
