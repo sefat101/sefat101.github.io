@@ -1,0 +1,242 @@
+/* Black tape on a pale tiled floor, plus the colours of the robots themselves. */
+@font-face {
+  font-family: "Overpass";
+  src: url("assets/overpass.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --floor: #e3e7e8;
+  --tape: #000;
+  --ink: #000;
+  --text: #30383c;
+  --rule: #b9c2c5;
+  --blue: #17479e;
+  --sand: #dcc4a0;
+  --sand-in: #ecdcc3;
+  --brick: #b65a43;
+  --card: #c3d0e6;
+  --mustard: #ddb03a;
+  --gutter: 150px;
+  --tape-w: 13px;
+  --bot: 98px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  position: relative;
+  background: var(--floor);
+  color: var(--text);
+  font: 400 1.125rem/1.55 "Overpass", "Helvetica Neue", Arial, sans-serif;
+  overflow-x: hidden;
+}
+img, video { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ul, figure { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+.wrap { width: min(1080px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+
+h1, h2, h3 { color: var(--ink); text-wrap: balance; }
+h1 { font-weight: 850; font-size: clamp(2.6rem, 5.3vw, 4.6rem); line-height: .98; letter-spacing: -.03em; }
+h2 { font-weight: 850; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1; letter-spacing: -.03em; }
+h3 { font-weight: 750; font-size: 1.65rem; line-height: 1.15; letter-spacing: -.012em; }
+p { max-width: 38em; text-wrap: pretty; }
+p + p { margin-top: .85em; }
+.lead { font-size: 1.35rem; line-height: 1.42; color: var(--ink); }
+
+a { color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 4px; }
+:focus-visible { outline: 4px solid var(--blue); outline-offset: 4px; }
+
+.skip { position: absolute; left: 12px; top: -80px; z-index: 10; background: #fff; padding: 12px 16px; }
+.skip:focus { top: 12px; }
+
+/* The track and the robot on it */
+.course { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.tape { position: absolute; left: 0; top: 0; }
+.bot { position: absolute; left: 0; top: 0; width: var(--bot); max-width: none; visibility: hidden; will-change: transform; }
+.js .bot { visibility: visible; }
+main, .top { position: relative; z-index: 1; }
+.cross { height: 9.5rem; position: relative; }
+html:not(.js) .cross::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--tape-w); background: var(--tape); }
+
+.top { padding-top: 1.6rem; }
+.top nav { display: flex; flex-wrap: wrap; gap: .3rem 1.7rem; }
+.top a { color: var(--ink); font-weight: 600; font-size: 1.05rem; text-decoration: none; padding: .55rem 0; }
+.top a:hover { text-decoration: underline; text-decoration-thickness: 4px; }
+
+/* Opening */
+.hero { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); gap: 3.5rem; align-items: center; padding-top: 4.2rem; }
+.hero-text p { margin-top: 1.4rem; }
+.links { display: flex; flex-wrap: wrap; gap: .8rem; }
+.button { display: inline-block; padding: .72rem 1.35rem .62rem; border: 3px solid var(--tape); color: var(--ink); font-weight: 700; text-decoration: none; }
+.button:hover { background: var(--tape); color: #fff; }
+
+figcaption { margin-top: .85rem; font-size: 1rem; line-height: 1.4; }
+
+/* Videos sit inside a rectangle of tape, with the ends overlapping like real tape does */
+.screen { position: relative; border: var(--tape-w) solid var(--tape); background: #000; }
+.screen::before, .screen::after { content: ""; position: absolute; background: var(--tape); }
+.screen::before { width: var(--tape-w); height: 13px; left: calc(-1 * var(--tape-w)); bottom: calc(-1 * var(--tape-w) - 12px); }
+.screen::after { height: var(--tape-w); width: 12px; right: calc(-1 * var(--tape-w) - 11px); top: calc(-1 * var(--tape-w)); }
+.screen video { width: 100%; }
+.lap figcaption { margin-left: calc(var(--tape-w) + 12px); }
+.toggle { position: absolute; right: 10px; bottom: 10px; font: 600 .98rem/1 inherit; font-family: inherit; color: #000; background: #fff; border: 0; padding: .68rem .9rem .56rem; min-height: 40px; cursor: pointer; }
+
+/* Robots */
+.build { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3rem 3.2rem; align-items: center; }
+#robots h2 { margin-bottom: 3rem; }
+.words h3 { margin-bottom: 1rem; }
+
+.build-ir .words { grid-column: 1 / 6; }
+.build-ir .wide { grid-column: 6 / 13; }
+.build-ir .frame:nth-of-type(2) { grid-column: 1 / 8; }
+.build-ir .frame:nth-of-type(3) { grid-column: 8 / 13; }
+.build-ir .frame:not(.wide) { align-self: end; }
+.build-lfr .tapebox { grid-column: 1 / 8; }
+.build-lfr .words { grid-column: 8 / 13; }
+.build-lfr .dance { grid-column: 4 / 13; }
+.build-fire .words { grid-column: 1 / 7; }
+.build-fire .frame { grid-column: 7 / 13; }
+.build-rfid .card { grid-column: 1 / 8; }
+.build-rfid .words { grid-column: 8 / 13; }
+.build-rfid .tap { grid-column: 1 / 9; }
+.build-rc .words { grid-column: 1 / 6; }
+.build-rc .frame { grid-column: 6 / 13; }
+
+/* Frames: each one is made from the thing it holds */
+.mat { display: grid; place-items: center; }
+.mat img { width: 100%; }
+
+/* perfboard: a border of drilled holes */
+.perf .mat {
+  padding: 54px;
+  background:
+    linear-gradient(var(--sand-in), var(--sand-in)) center / calc(100% - 60px) calc(100% - 60px) no-repeat,
+    radial-gradient(circle, #7d5530 0 1.9px, transparent 2.5px) 0 0 / 15px 15px,
+    var(--sand);
+}
+.perf.wide .mat { padding: 58px 48px; }
+.perf .flush-right { padding-right: 30px; }
+.perf .flush-sides { padding: 48px 30px 30px; }
+
+/* line follower: a square of tape on the floor, robot driving over it */
+.tapebox .mat { position: relative; padding: 11% 9% 13%; background: #f3f5f5; }
+.tapebox .mat::before { content: ""; position: absolute; inset: 24% 7% 7% 7%; border: var(--tape-w) solid var(--tape); }
+.tapebox .mat::after { content: ""; position: absolute; left: 7%; bottom: calc(7% - 15px); width: var(--tape-w); height: 16px; background: var(--tape); }
+.tapebox img { position: relative; width: 82%; }
+
+/* fire robot: brick, with one mortar line */
+.brick .mat { padding: 58px 62px; background: var(--brick); outline: 2px solid #e6b9aa; outline-offset: -20px; }
+
+/* RFID: the coil you find inside a card */
+.card .mat {
+  padding: 68px 0 68px 62px;
+  border-radius: 30px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 14px var(--card), inset 0 0 0 16px #5f7fbb,
+    inset 0 0 0 22px var(--card), inset 0 0 0 24px #5f7fbb,
+    inset 0 0 0 30px var(--card), inset 0 0 0 32px #5f7fbb;
+}
+.card .mat img { padding-right: 32px; }
+
+/* RC car: tyre prints up both sides */
+.tread .mat {
+  padding: 50px 92px;
+  background:
+    url("assets/tread.svg") left 22px top 0 / 40px 28px repeat-y,
+    url("assets/tread.svg") right 22px top 0 / 40px 28px repeat-y,
+    var(--mustard);
+}
+
+/* Security and development */
+.intro { margin-top: 1.4rem; font-size: 1.35rem; line-height: 1.42; color: var(--ink); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3.4rem; margin-top: 3rem; }
+.pair h3 { margin-bottom: .9rem; }
+.sub { margin-top: 4rem; }
+.rows { margin-top: 1.2rem; border-top: 2px solid var(--ink); }
+.rows li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: .2rem 2rem; padding: 1.05rem 0 .95rem; border-bottom: 1px solid var(--rule); }
+.rows a { font-weight: 700; font-size: 1.2rem; line-height: 1.35; justify-self: start; }
+#development .rows { margin-top: 2.6rem; }
+.more { margin-top: 1.6rem; }
+
+.results { margin-top: 1.2rem; }
+.nb { white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 1rem 1.2rem .9rem 0; border-bottom: 1px solid var(--rule); font-weight: 400; vertical-align: top; }
+thead th { border-bottom: 2px solid var(--ink); padding-block: .5rem .45rem; font-weight: 600; color: var(--ink); }
+tbody th { font-weight: 700; color: var(--ink); }
+th:last-child, td:last-child { text-align: right; padding-right: 0; }
+
+/* Certificates: plain thin frames on a wall */
+.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 2.4rem; margin-top: 3rem; }
+.wall button { position: relative; display: block; width: 100%; aspect-ratio: 1.36; padding: 0; margin: 0 0 1.1rem; background: #fff; border: 4px solid #000; cursor: zoom-in; }
+.wall img { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); object-fit: contain; }
+.wall h3 { font-size: 1.25rem; }
+.wall p { font-size: 1.02rem; margin-top: .35rem; }
+
+.viewer { width: min(1180px, 94vw); max-height: 94vh; padding: 14px; border: 4px solid #000; background: #fff; }
+.viewer::backdrop { background: rgb(0 0 0 / .78); }
+.viewer img { width: 100%; max-height: calc(94vh - 100px); object-fit: contain; }
+.viewer form { text-align: right; margin-bottom: 10px; }
+.viewer button { font: inherit; font-weight: 700; padding: .5rem 1.1rem .4rem; min-height: 44px; border: 3px solid #000; background: #fff; cursor: pointer; }
+
+.contact { padding-bottom: 6rem; }
+.contact .lead { margin-top: 1.4rem; max-width: 26em; }
+.address { margin-top: 1rem; font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+.address + .address { margin-top: .5rem; }
+.finish { width: 150px; height: 150px; margin: 2.5rem 0 0 auto; background: var(--tape); }
+.js .finish { background: none; }
+
+/* Narrow screens: the track becomes a straight line down the left edge */
+@media (max-width: 1099px) {
+  :root { --tape-w: 9px; --bot: 46px; }
+  .wrap { width: auto; margin-inline: 60px 24px; }
+  .hero, .pair { grid-template-columns: minmax(0, 1fr); }
+  .hero { gap: 2.6rem; padding-top: 2.6rem; }
+  .cross { height: 6.5rem; }
+  .build { gap: 2.2rem; grid-template-columns: minmax(0, 1fr); }
+  .build > * { grid-column: 1 / -1 !important; }
+  .build .words { order: -1; }
+  .build .frame { max-width: 640px; width: 100%; }
+  .build .lap { max-width: 720px; }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair { gap: 2.6rem; }
+  .finish { width: 90px; height: 90px; margin: 3rem auto 0 0; }
+}
+@media (max-width: 640px) {
+  body { font-size: 1.0625rem; }
+  .wrap { margin-inline: 50px 18px; }
+  .lead, .intro { font-size: 1.2rem; }
+  h3 { font-size: 1.4rem; }
+  .top nav { gap: 0 1.2rem; }
+  .perf .mat { padding: 34px; background-size: calc(100% - 36px) calc(100% - 36px), 9px 9px, auto; }
+  .perf.wide .mat { padding: 34px 28px; }
+  .perf .flush-right { padding-right: 18px; }
+  .perf .flush-sides { padding: 28px 18px 18px; }
+  .brick .mat { padding: 34px; outline-offset: -13px; }
+  .card .mat { padding: 48px 0 48px 40px; border-radius: 22px; }
+  .tread .mat { padding: 30px 52px; background-size: 30px 21px, 30px 21px, auto; background-position: left 11px top 0, right 11px top 0, 0 0; }
+  .rows li { grid-template-columns: minmax(0, 1fr); }
+  .wall { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
+  .contact { padding-bottom: 4rem; }
+  .address { font-size: 1.1rem; }
+  table, tbody, tr, tbody th, td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table { border-top: 2px solid var(--ink); }
+  tr { padding: 1rem 0 .9rem; border-bottom: 1px solid var(--rule); }
+  tbody th, td, td:last-child { padding: 0; border: 0; text-align: left; }
+  td::before { content: attr(data-label) ": "; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+@media print {
+  .course, .toggle, .top nav { display: none; }
+}
