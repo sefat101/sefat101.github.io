@@ -127,28 +127,21 @@
     svg.setAttribute("width", w); svg.setAttribute("height", h);
     bands = [...document.querySelectorAll("[data-ground]")].map((el) => ({ ...box(el), kind: el.dataset.ground }));
 
-    // The lap around the portrait
-    const f = box($("[data-orbit]")), cx = (f.l + f.r) / 2, cy = (f.t + f.b) / 2;
-    const X = (f.r - f.l) / 2 + size * .6 + tape / 2, Y = (f.b - f.t) / 2 + size * .6 + tape / 2, q = size * .34, m = big ? 1 : -1;
-    const c = [[-.96 * X, -.86 * Y], [-.62 * X, -Y - .7 * q], [-.1 * X, -Y + .1 * q], [.42 * X, -Y - q], [.93 * X, -.9 * Y], [X + q, -.5 * Y], [X, -.08 * Y],
-      [X + 1.1 * q, .36 * Y], [.98 * X, .82 * Y], [.62 * X, Y + .8 * q], [.1 * X, Y], [-.42 * X, Y + q], [-.94 * X, .88 * Y], [-X - q, .45 * Y], [-X, .02 * Y], [-X - .9 * q, -.42 * Y]
-    ].map(([x, y]) => [cx + x * m, cy + y]);
-    let pen = new Pen(...c[0]);
-    for (let i = 0; i < c.length; i++) {
-      const a = c[(i + c.length - 1) % c.length], b = c[i], d = c[(i + 1) % c.length], e = c[(i + 2) % c.length];
-      if (i === 7) exitAt = pen.end.s;
-      pen.curve(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]);
-    }
+    // The starting circuit: a plain oval. On wide screens it leaves on the right, on phones on the left.
+    const f = box($("[data-orbit]")), R = (f.b - f.t) / 2, cy = f.t + R, m = big ? 1 : -1, near = big ? f.l + R : f.r - R, far = big ? f.r - R : f.l + R;
+    let pen = new Pen(near, f.t);
+    const turn = (x, from) => { for (let i = 1; i <= 24; i++) { const t = from + Math.PI * i / 24; pen.dot(x + m * R * Math.sin(t), cy - R * Math.cos(t)); if (from === 0 && i === 12) exitAt = pen.end.s; } };
+    pen.line(far, f.t); turn(far, 0); pen.line(near, f.b); turn(near, Math.PI);
     ring = pen.p; ringEnd = pen.end.s;
     ink(ring, true);
 
     // The way out and down the page
-    const [ex, ey] = c[7], end = box($("[data-finish]")), fy = (end.t + end.b) / 2; let fx = (end.l + end.r) / 2;
+    const ex = far + m * R, ey = cy, end = box($("[data-finish]")), fy = (end.t + end.b) / 2; let fx = (end.l + end.r) / 2;
     const column = box($("[data-column]")), left = column.l / 2, right = (column.r + w) / 2, crosses = [...document.querySelectorAll(".cross")].map(box);
     let side = big ? right : left;
     pen = new Pen(ex, ey); knots = [[ey, 0]];
-    const drop = big ? 130 : 90, tx = (c[8][0] - c[6][0]) / 6, ty = (c[8][1] - c[6][1]) / 6;
-    pen.curve(ex + tx, ey + ty, side, ey + drop * .35, side, ey + drop);
+    const drop = big ? 130 : 90;
+    pen.curve(ex, ey + drop * .5, side, ey + drop * .4, side, ey + drop);
     knots.push([ey + drop, pen.end.s]);
 
     if (big) {
