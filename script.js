@@ -2,117 +2,311 @@
   const root = document.documentElement;
   root.classList.add("js");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const svg = document.querySelector(".tape");
-  const bot = document.querySelector(".bot");
+  const wide = matchMedia("(min-width: 1240px)");
+  const $ = (q) => document.querySelector(q);
+  const svg = $(".tape"), bot = $(".bot"), light = $(".light"), ctx = light.getContext("2d");
   const NS = "http://www.w3.org/2000/svg";
-
-  /* ---------- the track ---------- */
-  let legs = [], total = 0;
-
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const css = (n) => parseFloat(getComputedStyle(root).getPropertyValue(n));
   const box = (el) => {
     const r = el.getBoundingClientRect();
     return { l: r.left + scrollX, r: r.right + scrollX, t: r.top + scrollY, b: r.bottom + scrollY };
   };
 
-  function layTrack() {
-    const w = root.clientWidth, h = document.body.scrollHeight;
-    const tape = parseFloat(getComputedStyle(root).getPropertyValue("--tape-w"));
-    const start = box(document.querySelector("[data-start] .screen"));
-    const end = box(document.querySelector("[data-finish]"));
-    const pts = [];
-
-    if (matchMedia("(min-width: 1100px)").matches) {
-      const column = box(document.querySelector(".hero"));
-      const left = column.l / 2, right = (column.r + w) / 2;
-      let side = right;
-      pts.push([start.r - 2, start.t + (start.b - start.t) * .3], [right, start.t + (start.b - start.t) * .3]);
-      for (const c of document.querySelectorAll(".cross")) {
-        const b = box(c), y = (b.t + b.b) / 2;
-        pts.push([side, y]);
-        side = side === right ? left : right;
-        pts.push([side, y]);
+  /* ---------- drawing the course ----------
+     A pen that walks along the line. Every few pixels it drops a point, so the
+     same list is used to draw the tape and to drive the robot over it. */
+  class Pen {
+    constructor(x, y) { this.p = [{ x, y, s: 0, ink: 1 }]; this.ink = 1; }
+    get end() { return this.p[this.p.length - 1]; }
+    dot(x, y) {
+      const e = this.end, d = Math.hypot(x - e.x, y - e.y);
+      if (d > .01) this.p.push({ x, y, s: e.s + d, ink: this.ink });
+    }
+    line(x, y) {
+      const e = this.end, n = Math.max(1, Math.ceil(Math.hypot(x - e.x, y - e.y) / 6)), x0 = e.x, y0 = e.y;
+      for (let i = 1; i <= n; i++) this.dot(x0 + (x - x0) * i / n, y0 + (y - y0) * i / n);
+    }
+    curve(x1, y1, x2, y2, x3, y3) {
+      const { x, y } = this.end, n = Math.max(6, Math.ceil((Math.hypot(x1 - x, y1 - y) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x3 - x2, y3 - y2)) / 6));
+      for (let i = 1; i <= n; i++) {
+        const t = i / n, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+        this.dot(a * x + b * x1 + c * x2 + d * x3, a * y + b * y1 + c * y2 + d * y3);
       }
-      const y = (end.t + end.b) / 2;
-      pts.push([side, y], [(end.l + end.r) / 2, y]);
-    } else {
-      const x = box(document.querySelector(".hero")).l / 2 - 1;
-      const y = (end.t + end.b) / 2;
-      pts.push([x, box(document.querySelector(".hero h1")).t + 10], [x, y]);
-      if (end.l > x + 20) pts.push([(end.l + end.r) / 2, y]);
     }
+    bend(cx, cy, x, y) { // rounded corner at (cx, cy)
+      const e = this.end, k = .5523;
+      this.curve(e.x + (cx - e.x) * k, e.y + (cy - e.y) * k, x + (cx - x) * k, y + (cy - y) * k, x, y);
+    }
+    wave(x, f) { // from here to x, height given by f(0..1)
+      const { x: a, y } = this.end, n = Math.ceil(Math.abs(x - a) / 3);
+      for (let i = 1; i <= n; i++) this.dot(a + (x - a) * i / n, y + f(i / n));
+    }
+    loop(r, dir) {
+      const { x, y } = this.end, n = Math.ceil(r * 1.4);
+      for (let i = 1; i <= n; i++) { const t = i / n * Math.PI * 2; this.dot(x + r * Math.sin(t) * dir, y - r + r * Math.cos(t)); }
+    }
+  }
 
-    svg.setAttribute("width", w);
-    svg.setAttribute("height", h);
-    svg.replaceChildren();
-    legs = []; total = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
-      const len = Math.hypot(x2 - x1, y2 - y1);
-      if (len < 1) continue;
-      const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-      legs.push({ x1, y1, ux, uy, len, from: total, angle: Math.atan2(uy, ux) * 180 / Math.PI - 90 });
-      total += len;
-      // Each strip runs a little past the corner, the way hand-laid tape does.
-      const over = tape / 2 + (i * 5) % 8 + 2, first = i === 1 ? 0 : tape / 2, last = i === pts.length - 1 ? 0 : over;
-      const line = document.createElementNS(NS, "line");
-      line.setAttribute("x1", x1 - ux * first); line.setAttribute("y1", y1 - uy * first);
-      line.setAttribute("x2", x2 + ux * last); line.setAttribute("y2", y2 + uy * last);
-      line.setAttribute("stroke", "#000"); line.setAttribute("stroke-width", tape);
-      svg.append(line);
+  let ring = [], road = [], exitAt = 0, knots = [], roadEnd = 0, ringEnd = 0, size = 98, tape = 13;
+
+  const add = (name, at) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in at) e.setAttribute(k, at[k]);
+    svg.append(e);
+  };
+  function ink(points, closed) {
+    for (let i = 0; i < points.length - 1;) {
+      const kind = points[i + 1].ink;
+      let d = `M${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}`, j = i + 1;
+      while (j < points.length && points[j].ink === kind) { d += `L${points[j].x.toFixed(1)} ${points[j].y.toFixed(1)}`; j++; }
+      if (kind) add("path", { d: d + (closed ? "Z" : ""), fill: "none", stroke: kind === 2 ? "#fff" : "#000", "stroke-width": tape, "stroke-linejoin": "miter" });
+      i = j - 1;
     }
-    const pad = document.createElementNS(NS, "rect");
-    pad.setAttribute("x", end.l); pad.setAttribute("y", end.t);
-    pad.setAttribute("width", end.r - end.l); pad.setAttribute("height", end.b - end.t);
-    svg.append(pad);
+  }
+
+  // The hard parts of a competition course, one per crossing.
+  const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const parts = {
+    wave: (p, b) => p.wave(b, (t) => 38 * Math.sin(t * Math.PI * 6) * ease(t * 5) * ease((1 - t) * 5)),
+    gaps: (p, b, dir) => {
+      const y = p.end.y, a = p.end.x, len = Math.abs(b - a), n = 9, gap = 34, dash = (len * .62 - n * gap) / (n - 1);
+      let x = a + dir * len * .19; p.line(x, y);
+      for (let i = 0; i < n; i++) { p.ink = 0; x += dir * gap; p.line(x, y); p.ink = 1; if (i < n - 1) { x += dir * dash; p.line(x, y); } }
+      p.line(b, y);
+    },
+    loop: (p, b, dir) => { const y = p.end.y, a = p.end.x; p.line((a + b) / 2, y); p.loop(54, dir); p.line(b, y); },
+    loops: (p, b, dir) => {
+      const y = p.end.y, a = p.end.x;
+      for (const f of [.26, .5, .74]) { p.line(a + (b - a) * f, y); p.loop(f === .5 ? 54 : 40, dir); }
+      p.line(b, y);
+    },
+    zigzag: (p, b, dir) => {
+      const y = p.end.y, a = p.end.x, len = Math.abs(b - a), n = 8, w = len * .6 / n;
+      let x = a + dir * len * .2; p.line(x, y);
+      for (let i = 0; i < n; i++) { p.line(x + dir * w / 2, y + (i % 2 ? 40 : -40)); x += dir * w; p.line(x, y); }
+      p.line(b, y);
+    },
+    swap: (p, b, dir) => {
+      const y = p.end.y, a = p.end.x, x1 = a + (b - a) * .24, x2 = a + (b - a) * .76;
+      add("rect", { x: Math.min(x1, x2), y: y - 50, width: Math.abs(x2 - x1), height: 100 });
+      p.line(x1, y); p.ink = 2; p.wave(x2, (t) => 24 * Math.sin(t * Math.PI * 4) * ease(t * 4) * ease((1 - t) * 4)); p.ink = 1; p.line(b, y);
+    },
+    steps: (p, b, dir) => {
+      const y = p.end.y, a = p.end.x, len = Math.abs(b - a), n = 7, w = len * .64 / n;
+      let x = a + dir * len * .18; p.line(x, y);
+      for (let i = 0; i < n; i++) { const h = i % 2 ? 0 : -34; p.line(x, y + (i % 2 ? 34 : h)); x += dir * w; p.line(x, y + (i % 2 ? 34 : h)); }
+      p.line(x, y); p.line(b, y);
+    },
+    crossroads: (p, b) => {
+      const y = p.end.y, a = p.end.x;
+      for (const f of [.2, .35, .5, .65, .8]) add("rect", { x: a + (b - a) * f - tape / 2, y: y - 42, width: tape, height: 84 });
+      p.line(b, y);
+    },
+    chirp: (p, b) => p.wave(b, (t) => 34 * Math.sin(Math.PI * 2 * (1.2 * t + 3.8 * t * t)) * ease(t * 4) * ease((1 - t) * 7))
+  };
+  const order = ["wave", "gaps", "loop", "zigzag", "swap", "steps", "crossroads", "loops", "chirp"];
+
+  function layTrack() {
+    const w = root.clientWidth, h = document.body.scrollHeight, big = wide.matches;
+    const ratio = roadEnd ? pos / roadEnd : 0, lapRatio = ringEnd ? lap / ringEnd : .1;
+    tape = css("--tape-w"); size = css("--bot");
+    svg.replaceChildren();
+    svg.setAttribute("width", w); svg.setAttribute("height", h);
+
+    // The lap around the portrait
+    const f = box($("[data-orbit]")), cx = (f.l + f.r) / 2, cy = (f.t + f.b) / 2;
+    const X = (f.r - f.l) / 2 + size * .6 + tape / 2, Y = (f.b - f.t) / 2 + size * .6 + tape / 2, q = size * .34, m = big ? 1 : -1;
+    const c = [[-.96 * X, -.86 * Y], [-.62 * X, -Y - .7 * q], [-.1 * X, -Y + .1 * q], [.42 * X, -Y - q], [.93 * X, -.9 * Y], [X + q, -.5 * Y], [X, -.08 * Y],
+      [X + 1.1 * q, .36 * Y], [.98 * X, .82 * Y], [.62 * X, Y + .8 * q], [.1 * X, Y], [-.42 * X, Y + q], [-.94 * X, .88 * Y], [-X - q, .45 * Y], [-X, .02 * Y], [-X - .9 * q, -.42 * Y]
+    ].map(([x, y]) => [cx + x * m, cy + y]);
+    let pen = new Pen(...c[0]);
+    for (let i = 0; i < c.length; i++) {
+      const a = c[(i + c.length - 1) % c.length], b = c[i], d = c[(i + 1) % c.length], e = c[(i + 2) % c.length];
+      if (i === 7) exitAt = pen.end.s;
+      pen.curve(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]);
+    }
+    ring = pen.p; ringEnd = pen.end.s;
+    ink(ring, true);
+
+    // The way out and down the page
+    const [ex, ey] = c[7], end = box($("[data-finish]")), fy = (end.t + end.b) / 2, fx = (end.l + end.r) / 2 + size * .3;
+    const column = box($(".hero")), left = column.l / 2, right = (column.r + w) / 2, crosses = [...document.querySelectorAll(".cross")].map(box);
+    let side = big ? right : left;
+    pen = new Pen(ex, ey); knots = [[ey, 0]];
+    const drop = big ? 130 : 90, tx = (c[8][0] - c[6][0]) / 6, ty = (c[8][1] - c[6][1]) / 6;
+    pen.curve(ex + tx, ey + ty, side, ey + drop * .35, side, ey + drop);
+    knots.push([ey + drop, pen.end.s]);
+
+    if (big) {
+      const r = 64;
+      crosses.forEach((b, i) => {
+        const kind = order[i % order.length], other = side === right ? left : right, dir = Math.sign(other - side);
+        const y = b.t + (b.b - b.t) * (kind === "loop" || kind === "loops" ? .74 : .5);
+        pen.line(side, y - r); knots.push([Math.min(b.t, y - r), pen.end.s - Math.max(0, y - r - b.t)]);
+        pen.bend(side, y, side + dir * r, y);
+        parts[kind](pen, other - dir * r, dir);
+        pen.bend(other, y, other, y + r);
+        side = other;
+        const over = Math.max(0, b.b - y - r); pen.line(side, y + r + over);
+        knots.push([y + r + over, pen.end.s]);
+      });
+      const dir = Math.sign(fx - side);
+      pen.line(side, fy - r); knots.push([fy - r, pen.end.s]);
+      pen.bend(side, fy, side + dir * r, fy); pen.line(fx, fy);
+    } else {
+      // Phones: a rail down the left edge that swings out wherever there is room.
+      crosses.forEach((b, i) => {
+        const y = (b.t + b.b) / 2, k = i % 4;
+        pen.line(side, b.t); knots.push([b.t, pen.end.s]);
+        if (k === 1) { for (let n = 0; n < 3; n++) { pen.line(side, pen.end.y + 14); pen.ink = 0; pen.line(side, pen.end.y + 14); pen.ink = 1; } }
+        else if (k === 3) { const t = (b.b - b.t) / 4; pen.line(side + 74, b.t + t); pen.line(side, b.t + 2 * t); pen.line(side + 74, b.t + 3 * t); pen.line(side, b.b); }
+        else {
+          const out = k ? 170 : 120;
+          pen.curve(side, y - 20, side + out * .2, y - 44, side + out * .7, y - 30);
+          pen.curve(side + out * 1.25, y - 14, side + out * 1.25, y + 14, side + out * .7, y + 30);
+          pen.curve(side + out * .2, y + 44, side, y + 20, side, b.b);
+        }
+        pen.line(side, b.b); knots.push([b.b, pen.end.s]);
+      });
+      pen.line(side, fy - 24); knots.push([fy - 24, pen.end.s]);
+      pen.bend(side, fy, side + 24, fy); pen.line(fx, fy);
+    }
+    knots.push([fy, pen.end.s]);
+    road = pen.p; roadEnd = pen.end.s;
+    ink(road);
+    add("rect", { x: end.l, y: end.t, width: end.r - end.l, height: end.b - end.t });
+
+    const px = Math.round(size * 5), dpr = Math.min(2, devicePixelRatio || 1);
+    light.width = light.height = px * dpr; light.style.width = light.style.height = px + "px";
+    pos = ratio * roadEnd; lap = lapRatio * ringEnd; trail = [];
     aim(); wake();
   }
 
-  /* ---------- the robot ---------- */
-  let at = 0, target = 0, turn = null, last = 0, frame = 0;
+  /* ---------- driving ---------- */
+  let onRing = true, lap = 0, pos = 0, goal = 0, v = 0, way = 1, held = false;
+  let th = null, om = 0, trail = [], last = 0, frame = 0, party = 0, done = false;
 
-  // Furthest point of the track that the reader has scrolled to.
+  function at(list, s) {
+    let a = 0, b = list.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (list[m].s <= s) a = m; else b = m; }
+    const p = list[a], q = list[b], t = clamp((s - p.s) / (q.s - p.s || 1), 0, 1);
+    return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, a: Math.atan2(q.y - p.y, q.x - p.x) };
+  }
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+  // Turn the scroll position into a place on the course.
   function aim() {
-    const max = root.scrollHeight - innerHeight;
-    if (max > 0 && scrollY >= max - 4) { target = total; return; }
-    const y = scrollY + innerHeight * .56;
-    target = Math.min(50, total);
-    for (const g of legs) {
-      if (g.y1 > y) break;
-      target = g.uy > .5 ? g.from + Math.min(g.len, y - g.y1) : g.from + g.len;
+    if (!knots.length) return;
+    const vh = innerHeight, max = root.scrollHeight - vh, first = knots[0][0], lastY = knots[knots.length - 1][0];
+    const f0 = Math.min(.56, first / vh);
+    let y = scrollY + vh * (f0 + (.56 - f0) * clamp(scrollY / (vh * .6), 0, 1));
+    const rest = max - scrollY;
+    if (rest < vh * .5) y += (1 - rest / (vh * .5)) * Math.max(0, lastY + 10 - (max + vh * .56));
+    if (scrollY < 8 || y <= first) { goal = 0; return; }
+    let i = 1;
+    while (i < knots.length - 1 && knots[i][0] < y) i++;
+    const [y1, s1] = knots[i - 1], [y2, s2] = knots[i];
+    goal = clamp(s1 + (s2 - s1) * clamp((y - y1) / (y2 - y1 || 1), 0, 1), 0, roadEnd);
+  }
+
+  function move(dt, now) {
+    const list = onRing ? ring : road;
+    let s = onRing ? lap : pos, want;
+    const here = at(list, s).a;
+    let s2 = s + 46 * way; if (onRing) s2 = (s2 + ringEnd) % ringEnd;
+    const turn = Math.abs(wrap(at(list, clamp(s2, 0, list[list.length - 1].s)).a - here));
+
+    if (onRing) {
+      const leaving = goal > 1;
+      want = leaving ? 2300 / (1 + turn * .5) : held || calm.matches ? 0 : 430 / (1 + turn * 1.1);
+      way = 1;
+    } else {
+      if (Math.abs(goal - pos) > 4200) { pos = s = goal - Math.sign(goal - pos) * 1300; th = null; trail = []; }
+      const gap = goal - s;
+      want = Math.abs(gap) < .6 ? 0 : Math.sign(gap) * Math.min(2500 / (1 + turn * .9), Math.abs(gap) * 3.6 + 50);
     }
-    target = Math.max(target, Math.min(60, total));
+    const pull = (want === 0 ? 5200 : 6500) * dt;
+    v += clamp(want - v, -pull, pull);
+    let step = v * dt;
+
+    if (onRing) {
+      const to = (exitAt - lap + ringEnd) % ringEnd;
+      if (goal > 1 && step >= to) { onRing = false; pos = step - to; }
+      else lap = (lap + step) % ringEnd;
+    } else {
+      const gap = goal - pos;
+      if (Math.abs(step) >= Math.abs(gap) && Math.sign(step) === Math.sign(gap)) { pos = goal; v = 0; } else pos = clamp(pos + step, 0, roadEnd);
+      if (goal === 0 && pos <= .5) { onRing = true; lap = exitAt; v = 0; }
+    }
+    if (v > 60) way = 1; else if (v < -60) way = -1;
+
+    const p = onRing ? at(ring, lap) : at(road, pos), rush = Math.min(1, Math.abs(v) / 260);
+    let face = p.a + (way < 0 ? Math.PI : 0);
+    if (party > now) face += .5 * Math.sin((party - now) / 58) * Math.min(1, (party - now) / 700);
+    if (th === null) { th = face; om = 0; }
+    // The body swings behind the sensors like a real one: a spring with a little overshoot.
+    const k = 240 * (1 + Math.abs(v) / 420), n = Math.ceil(dt / .006);
+    for (let i = 0; i < n; i++) { om += (wrap(face - th) * k - om * 1.15 * Math.sqrt(k)) * dt / n; th += om * dt / n; }
+
+    const sway = 1.9 * Math.sin((onRing ? lap : pos) / 19) * rush, nose = size * .3;
+    const fx = p.x - Math.sin(p.a) * sway, fy = p.y + Math.cos(p.a) * sway;
+    const bx = fx - Math.cos(th) * nose, by = fy - Math.sin(th) * nose;
+    bot.style.transform = `translate(${(bx - size / 2).toFixed(1)}px, ${(by - size / 2).toFixed(1)}px) rotate(${(th - Math.PI / 2).toFixed(4)}rad)`;
+    shine(bx, by, fx, fy, now, Math.abs(v));
+
+    const parked = !onRing && pos >= roadEnd - 1;
+    if (parked && !done) { done = true; party = calm.matches ? 0 : now + 1500; root.classList.add("finished"); }
+    if (!parked && pos < roadEnd - 400) done = false;
+
+    return Math.abs(v) > .5 || Math.abs(wrap(face - th)) > .004 || Math.abs(om) > .02 || trail.length > 0 || party > now || (onRing && !held && !calm.matches) || Math.abs(goal - (onRing ? 0 : pos)) > .6;
   }
 
-  function place() {
-    const g = legs.find((k) => at <= k.from + k.len) || legs[legs.length - 1];
-    if (!g) return 0;
-    const d = at - g.from, size = bot.offsetWidth;
-    if (turn === null) turn = g.angle;
-    const x = g.x1 + g.ux * d - size / 2, y = g.y1 + g.uy * d - bot.offsetHeight / 2;
-    const gap = ((g.angle - turn + 540) % 360) - 180;
-    return { x, y, gap, angle: g.angle };
+  // White sensor light on the floor, and red and yellow streaks from the two wheels.
+  function shine(bx, by, fx, fy, now, speed) {
+    const dpr = light.width / parseFloat(light.style.width), half = parseFloat(light.style.width) / 2;
+    const ox = Math.round(bx - half), oy = Math.round(by - half);
+    light.style.transform = `translate(${ox}px, ${oy}px)`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, half * 2, half * 2);
+
+    if (!calm.matches) {
+      const c = Math.cos(th), s = Math.sin(th), back = size * .14, out = size * .43;
+      if (speed > 90) trail.push({ t: now, r: [bx - c * back - s * out, by - s * back + c * out], y: [bx - c * back + s * out, by - s * back - c * out] });
+      trail = trail.filter((k) => now - k.t < 420);
+      let run = 0;
+      for (let i = trail.length - 1; i > 0; i--) {
+        run += Math.hypot(trail[i].r[0] - trail[i - 1].r[0], trail[i].r[1] - trail[i - 1].r[1]);
+        if (run > size * 2.1) { trail = trail.slice(i); break; }
+      }
+      if (trail.length > 2) for (const [key, colour] of [["r", "216,48,60"], ["y", "240,184,20"]]) {
+        const pts = trail.map((k) => k[key]), n = pts.length - 1, one = [], two = [];
+        pts.forEach((q, i) => { // a ribbon that narrows to a point
+          const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = size * .07 * i / n;
+          const nx = -(b[1] - a[1]) / d * w, ny = (b[0] - a[0]) / d * w;
+          one.push([q[0] + nx - ox, q[1] + ny - oy]); two.unshift([q[0] - nx - ox, q[1] - ny - oy]);
+        });
+        const g = ctx.createLinearGradient(pts[0][0] - ox, pts[0][1] - oy, pts[n][0] - ox, pts[n][1] - oy);
+        g.addColorStop(0, `rgba(${colour},0)`); g.addColorStop(1, `rgba(${colour},.9)`);
+        ctx.fillStyle = g; ctx.beginPath(); [...one, ...two].forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
+      }
+    }
+    const gx = fx - ox + Math.cos(th) * size * .1, gy = fy - oy + Math.sin(th) * size * .1, r = size * .62;
+    const g = ctx.createRadialGradient(gx, gy, size * .08, gx, gy, r);
+    g.addColorStop(0, "rgba(255,255,255,.92)"); g.addColorStop(.45, "rgba(240,247,255,.5)"); g.addColorStop(1, "rgba(235,244,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill();
   }
 
-  function draw(p) { bot.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`; }
-
-  function step(now) {
+  function tick(now) {
     frame = 0;
-    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-    // After a long jump, start close by instead of driving the whole course.
-    if (Math.abs(target - at) > 2600) { at = target - Math.sign(target - at) * 1500; turn = null; }
-    const gap = target - at;
-    const speed = Math.min(2600, Math.max(140, Math.abs(gap) * 3.2));
-    at = Math.abs(gap) <= speed * dt ? target : at + Math.sign(gap) * speed * dt;
-    const p = place(); if (!p) return;
-    turn += p.gap * Math.min(1, dt * 13);
-    if (Math.abs(p.gap) < .4) turn = p.angle;
-    draw(p);
-    if (at !== target || turn !== p.angle) wake();
+    const dt = clamp((now - last) / 1000, .001, .04); last = now;
+    if (move(dt, now)) wake();
   }
-
   function wake() {
-    if (calm.matches) { at = target; const p = place(); if (p) { turn = p.angle; draw(p); } return; }
-    if (!frame) { if (!last || performance.now() - last > 200) last = performance.now(); frame = requestAnimationFrame(step); }
+    if (!road.length) return;
+    if (calm.matches) { // no motion: put the robot where the reader is
+      onRing = goal <= 1; pos = goal; if (onRing) lap = exitAt; v = 0; th = null; way = 1; trail = []; move(.001, performance.now()); return;
+    }
+    if (!frame) { if (performance.now() - last > 100) last = performance.now() - 16; frame = requestAnimationFrame(tick); }
   }
 
   addEventListener("scroll", () => { aim(); wake(); }, { passive: true });
@@ -122,32 +316,38 @@
   if (document.fonts) document.fonts.ready.then(layTrack);
   layTrack();
 
+  const stop = $(".robot-switch");
+  if (!calm.matches) {
+    stop.hidden = false;
+    stop.addEventListener("click", () => { held = !held; stop.textContent = held ? "Resume animation" : "Pause animation"; wake(); });
+  }
+
   /* ---------- looping clips: play only while visible, with a pause button ---------- */
   const watch = new IntersectionObserver((list) => {
-    for (const { target: v, isIntersecting } of list) {
-      if (!isIntersecting) v.pause();
-      else if (!v.dataset.held) v.play().catch(() => {});
+    for (const { target: c, isIntersecting } of list) {
+      if (!isIntersecting) c.pause();
+      else if (!c.dataset.held) c.play().catch(() => {});
     }
   }, { threshold: .35 });
 
-  for (const v of document.querySelectorAll("video[data-auto]")) {
-    const b = v.parentElement.querySelector(".toggle");
-    const label = () => { b.textContent = v.paused ? "Play" : "Pause"; };
-    if (calm.matches) v.dataset.held = "1";
+  for (const c of document.querySelectorAll("video[data-auto]")) {
+    const b = c.parentElement.querySelector(".toggle");
+    const label = () => { b.textContent = c.paused ? "Play" : "Pause"; };
+    if (calm.matches) c.dataset.held = "1";
     b.hidden = false;
     b.addEventListener("click", () => {
-      if (v.paused) { delete v.dataset.held; v.play().catch(() => {}); } else { v.dataset.held = "1"; v.pause(); }
+      if (c.paused) { delete c.dataset.held; c.play().catch(() => {}); } else { c.dataset.held = "1"; c.pause(); }
     });
-    v.addEventListener("play", label); v.addEventListener("pause", label); label();
-    watch.observe(v);
+    c.addEventListener("play", label); c.addEventListener("pause", label); label();
+    watch.observe(c);
   }
 
   /* ---------- certificates ---------- */
-  const viewer = document.querySelector(".viewer"), big = viewer.querySelector("img");
+  const viewer = $(".viewer"), large = viewer.querySelector("img");
   for (const b of document.querySelectorAll("[data-full]")) {
     b.addEventListener("click", () => {
-      big.src = b.dataset.full;
-      big.alt = b.parentElement.querySelector("h3").textContent + ", certificate";
+      large.src = b.dataset.full;
+      large.alt = b.parentElement.querySelector("h3").textContent + ", certificate";
       viewer.showModal();
     });
   }
