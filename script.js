@@ -2,7 +2,7 @@
   const root = document.documentElement;
   root.classList.add("js");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const wide = matchMedia("(min-width: 1240px)");
+  const wide = matchMedia("(min-width: 1000px)");
   const $ = (q) => document.querySelector(q);
   const svg = $(".tape"), bot = $(".bot"), light = $(".light"), ctx = light.getContext("2d");
   const NS = "http://www.w3.org/2000/svg";
@@ -122,7 +122,7 @@
   function layTrack() {
     const w = root.clientWidth, h = document.body.scrollHeight, big = wide.matches;
     const ratio = roadEnd ? pos / roadEnd : 0, lapRatio = ringEnd ? lap / ringEnd : .1;
-    tape = css("--tape-w"); size = css("--bot");
+    tape = css("--tape-w"); size = bot.offsetWidth;
     svg.replaceChildren();
     svg.setAttribute("width", w); svg.setAttribute("height", h);
     bands = [...document.querySelectorAll("[data-ground]")].map((el) => ({ ...box(el), kind: el.dataset.ground }));
@@ -157,7 +157,7 @@
         const over = Math.max(0, b.b - y - r); pen.line(side, y + r + over);
         knots.push([y + r + over, pen.end.s]);
       });
-      const dir = Math.sign(fx - side); fx += dir * size * .3;
+      const dir = Math.sign(fx - side); fx += dir * size * .39;
       pen.line(side, fy - r); knots.push([fy - r, pen.end.s]);
       pen.bend(side, fy, side + dir * r, fy); pen.line(fx, fy);
     } else {
@@ -175,7 +175,7 @@
         }
         pen.line(side, b.b); knots.push([b.b, pen.end.s]);
       });
-      fx += size * .3; pen.line(side, fy - 24); knots.push([fy - 24, pen.end.s]);
+      fx += size * .39; pen.line(side, fy - 24); knots.push([fy - 24, pen.end.s]);
       pen.bend(side, fy, side + 24, fy); pen.line(fx, fy);
     }
     knots.push([fy, pen.end.s]);
@@ -255,12 +255,12 @@
     const k = 240 * (1 + Math.abs(v) / 420), n = Math.ceil(dt / .006);
     for (let i = 0; i < n; i++) { om += (wrap(face - th) * k - om * (1.15 - .75 * (window.robotMood ? window.robotMood.rough : 0)) * Math.sqrt(k)) * dt / n; th += om * dt / n; }
 
-    const mood = window.robotMood || { rough: 0 }, sway = (1.9 + mood.rough * size * .24) * Math.sin((onRing ? lap : pos) / (19 + mood.rough * 34)) * rush, nose = size * .3;
+    const mood = window.robotMood || { rough: 0 }, sway = (1.9 + mood.rough * size * .24) * Math.sin((onRing ? lap : pos) / (19 + mood.rough * 34)) * rush, nose = size * .39;
     const fx = p.x - Math.sin(p.a) * sway, fy = p.y + Math.cos(p.a) * sway;
     const bx = fx - Math.cos(th) * nose, by = fy - Math.sin(th) * nose;
     const turned = clamp((now - poked) / 900, 0, 1);
     yaw = th + (turned < 1 ? Math.PI * 4 * (1 - (1 - turned) ** 3) : 0);
-    bot.style.transform = `translate(${(bx - size / 2).toFixed(1)}px, ${(by - size / 2).toFixed(1)}px) rotate(${(yaw - Math.PI / 2).toFixed(4)}rad)`;
+    bot.style.transform = `translate(${(bx - size / 2).toFixed(1)}px, ${(by - size * .458).toFixed(1)}px) rotate(${(yaw - Math.PI / 2).toFixed(4)}rad)`;
     seat = [bx, by]; shine(bx, by, fx, fy, now, Math.abs(v));
 
     const parked = !onRing && pos >= roadEnd - 1;
@@ -288,9 +288,9 @@
     light.style.transform = `translate(${ox}px, ${oy}px)`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, half * 2, half * 2);
 
-    if (turnedAway(now)) { fx = bx + Math.cos(yaw) * size * .3; fy = by + Math.sin(yaw) * size * .3; }
+    if (turnedAway(now)) { fx = bx + Math.cos(yaw) * size * .39; fy = by + Math.sin(yaw) * size * .39; }
     if (!calm.matches) {
-      const c = Math.cos(yaw), s = Math.sin(yaw), back = size * .14, out = size * .43;
+      const c = Math.cos(yaw), s = Math.sin(yaw), back = size * .245, out = size * .42;
       if (speed > 90 || turnedAway(now)) trail.push({ t: now, r: [bx - c * back - s * out, by - s * back + c * out], y: [bx - c * back + s * out, by - s * back - c * out] });
       trail = trail.filter((k) => now - k.t < 420);
       let run = 0;
@@ -359,6 +359,16 @@
     press = null;
   }, { passive: true });
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") document.body.style.cursor = near(e) && free(e) ? "pointer" : ""; }, { passive: true });
+
+  /* ---------- the bar at the top shows where you are ---------- */
+  const nav = $(".top nav"), here = new IntersectionObserver((list) => {
+    for (const { target, isIntersecting } of list) {
+      const a = nav.querySelector(`a[href="#${target.id}"]`); if (!a) continue;
+      if (!isIntersecting) { a.removeAttribute("aria-current"); continue; }
+      a.setAttribute("aria-current", "true"); nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: calm.matches ? "auto" : "smooth" });
+    }
+  }, { rootMargin: "-45% 0px -54% 0px" });
+  document.querySelectorAll("main > section[id]").forEach((el) => here.observe(el));
 
   /* ---------- colour arrives with the robot ---------- */
   const grid = $(".squares"), bits = document.createDocumentFragment();

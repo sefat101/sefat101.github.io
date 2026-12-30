@@ -85,7 +85,7 @@ function course(t) {
   const floor = $(".floor"), trace = $(".trace"), verdict = $(".verdict"), pen = floor.getContext("2d"), ink = trace.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const S = 92, LINE = 13, MINE = { kp: .06, ki: 0, kd: .13, base: 155 };
-  const bot = new Robot(S), pic = new Image(); pic.src = "assets/track-robot.webp";
+  const bot = new Robot(S), pic = new Image(); pic.src = "assets/robot.webp";
   const css = getComputedStyle(document.documentElement), YELLOW = css.getPropertyValue("--yellow").trim(), RED = css.getPropertyValue("--red").trim();
   let shape = "", world = TRACKS.wide, kind = "race", path = [], closed = true, dark = null, drawn = null, scale = 1;
   let running = false, visible = false, paused = calm, holding = false, stroke = null, acc = 0, then = 0;
@@ -173,7 +173,7 @@ function course(t) {
       if (tick % 3 === 0) {
         stats.push(bot.lost > 3 ? null : bot.err); if (stats.length > 200) stats.shift();
         log.push(bot.lost > 3 ? null : bot.err); if (log.length > 500) log.shift();
-        const c = Math.cos(bot.th), s = Math.sin(bot.th), b = S * .06, o = S * .43;
+        const c = Math.cos(bot.th), s = Math.sin(bot.th), b = S * .075, o = S * .42;
         trail.push([bot.x - c * b + s * o, bot.y - s * b - c * o, bot.x - c * b - s * o, bot.y - s * b + c * o]); if (trail.length > 70) trail.shift();
       }
       if (closed || kind !== "draw") {
@@ -206,7 +206,7 @@ function course(t) {
       g.addColorStop(0, "rgba(255,226,120,.95)"); g.addColorStop(.5, "rgba(255,226,120,.45)"); g.addColorStop(1, "rgba(255,226,120,0)");
       pen.fillStyle = g; pen.beginPath(); pen.arc(lx, ly, S * .62, 0, 7); pen.fill();
       pen.save(); pen.translate(bot.x + c * S * .17, bot.y + s * S * .17); pen.rotate(bot.th - Math.PI / 2); if (holding) pen.scale(1.14, 1.14);
-      if (pic.complete && pic.naturalWidth) pen.drawImage(pic, -S / 2, -S / 2, S, S * .99); pen.restore();
+      if (pic.complete && pic.naturalWidth) pen.drawImage(pic, -S / 2, -S * .458, S, S * .916); pen.restore();
       for (let i = 0; i < FW.N; i++) { const [x, y] = bot.sensor(i), on = bot.seen[i] > 500; pen.fillStyle = on ? YELLOW : "#fff"; pen.strokeStyle = "#000"; pen.lineWidth = 1.4; pen.beginPath(); pen.arc(x + c * 4, y + s * 4, on ? 4.6 : 2.6, 0, 7); pen.fill(); pen.stroke(); }
     }
     const w = trace.width, h = trace.height; ink.fillStyle = "#000"; ink.fillRect(0, 0, w, h);
