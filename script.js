@@ -54,7 +54,7 @@
   const bandAt = (y) => { let i = 0; while (i < bands.length - 1 && y >= bands[i].b) i++; return i; };
   const lineAt = (y) => floors[bands[bandAt(y)].kind];
 
-  let ring = [], road = [], exitAt = 0, knots = [], roadEnd = 0, ringEnd = 0, size = 98, tape = 13;
+  let ring = [], road = [], startAt = 0, knots = [], roadEnd = 0, ringEnd = 0, size = 98, tape = 13;
 
   const add = (name, at) => {
     const e = document.createElementNS(NS, name);
@@ -81,18 +81,7 @@
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const parts = {
     wave: (p, b) => p.wave(b, (t) => 38 * Math.sin(t * Math.PI * 6) * ease(t * 5) * ease((1 - t) * 5)),
-    gaps: (p, b, dir) => {
-      const y = p.end.y, a = p.end.x, len = Math.abs(b - a), n = 9, gap = 34, dash = (len * .62 - n * gap) / (n - 1);
-      let x = a + dir * len * .19; p.line(x, y);
-      for (let i = 0; i < n; i++) { p.ink = 0; x += dir * gap; p.line(x, y); p.ink = 1; if (i < n - 1) { x += dir * dash; p.line(x, y); } }
-      p.line(b, y);
-    },
     loop: (p, b, dir) => { const y = p.end.y, a = p.end.x; p.line((a + b) / 2, y); p.loop(54, dir); p.line(b, y); },
-    loops: (p, b, dir) => {
-      const y = p.end.y, a = p.end.x;
-      for (const f of [.26, .5, .74]) { p.line(a + (b - a) * f, y); p.loop(f === .5 ? 54 : 40, dir); }
-      p.line(b, y);
-    },
     zigzag: (p, b, dir) => {
       const y = p.end.y, a = p.end.x, len = Math.abs(b - a), n = 8, w = len * .6 / n;
       let x = a + dir * len * .2; p.line(x, y);
@@ -110,45 +99,60 @@
       for (let i = 0; i < n; i++) { const h = i % 2 ? 0 : -34; p.line(x, y + (i % 2 ? 34 : h)); x += dir * w; p.line(x, y + (i % 2 ? 34 : h)); }
       p.line(x, y); p.line(b, y);
     },
-    crossroads: (p, b) => {
-      const y = p.end.y, a = p.end.x;
-      for (const f of [.2, .35, .5, .65, .8]) add("rect", { x: a + (b - a) * f - tape / 2, y: y - 46, width: tape, height: 92, fill: lineAt(y)[0] });
-      p.line(b, y);
-    },
     chirp: (p, b) => p.wave(b, (t) => 34 * Math.sin(Math.PI * 2 * (1.2 * t + 3.8 * t * t)) * ease(t * 4) * ease((1 - t) * 7))
   };
-  const order = ["wave", "swap", "zigzag", "loops", "steps", "chirp"];
+  const order = ["wave", "swap", "zigzag", "loop", "steps", "chirp"];
 
   function layTrack() {
     const w = root.clientWidth, h = document.body.scrollHeight, big = wide.matches;
-    const ratio = roadEnd ? pos / roadEnd : 0, lapRatio = ringEnd ? lap / ringEnd : .1;
+    const ratio = roadEnd ? pos / roadEnd : 0, lapRatio = ringEnd ? lap / ringEnd : 0;
     tape = css("--tape-w"); size = bot.offsetWidth;
     svg.replaceChildren();
     svg.setAttribute("width", w); svg.setAttribute("height", h);
     bands = [...document.querySelectorAll("[data-ground]")].map((el) => ({ ...box(el), kind: el.dataset.ground }));
 
-    // The starting circuit: a plain oval. On wide screens it leaves on the right, on phones on the left.
-    const f = box($("[data-orbit]")), R = (f.b - f.t) / 2, cy = f.t + R, m = big ? 1 : -1, near = big ? f.l + R : f.r - R, far = big ? f.r - R : f.l + R;
-    let pen = new Pen(near, f.t);
-    const turn = (x, from) => { for (let i = 1; i <= 24; i++) { const t = from + Math.PI * i / 24; pen.dot(x + m * R * Math.sin(t), cy - R * Math.cos(t)); if (from === 0 && i === 12) exitAt = pen.end.s; } };
-    pen.line(far, f.t); turn(far, 0); pen.line(near, f.b); turn(near, Math.PI);
-    ring = pen.p; ringEnd = pen.end.s;
-    ink(ring, true);
-
-    // The way out and down the page
-    const ex = far + m * R, ey = cy, end = box($("[data-finish]")), fy = (end.t + end.b) / 2; let fx = (end.l + end.r) / 2;
+    const end = box($("[data-finish]")), fy = (end.t + end.b) / 2; let fx = (end.l + end.r) / 2;
     const column = box($("[data-column]")), left = column.l / 2, right = (column.r + w) / 2, crosses = [...document.querySelectorAll(".cross")].map(box);
     let side = big ? right : left;
-    pen = new Pen(ex, ey); knots = [[ey, 0]];
-    const drop = big ? 130 : 90;
-    pen.curve(ex, ey + drop * .5, side, ey + drop * .4, side, ey + drop);
-    knots.push([ey + drop, pen.end.s]);
+
+    // The opening stretch. Wide screens: under the introduction, up the free space beside it, round
+    // the top and down into the line that crosses the page. Phones: two switchbacks.
+    const f = box($("[data-orbit]")), y0 = (f.t + f.b) / 2;
+    let pen;
+    if (big) {
+      const words = [...document.querySelectorAll(".stage h1, .stage dd, .stage .who, .stage .links")].map((el) => { const g = document.createRange(); g.selectNodeContents(el); return box(g); });
+      const wide0 = Math.max(...words.map((q) => q.r)), R = clamp((side - wide0 - size * .85) / 2, size * .42, size * .8), up = side - 2 * R;
+      const top = Math.max(box($(".top")).b - scrollY + size * .75, ...words.filter((q) => q.r > up - size * .56).map((q) => q.b + size * .6)) + R;
+      pen = new Pen(f.l, y0);
+      const span = (top < y0 - 80 ? up : side) - f.l, along = (k) => f.l + span * k;
+      pen.line(along(.26), y0); pen.wave(along(.76), (t) => size * .18 * Math.sin(t * Math.PI * 4) * ease(t * 4) * ease((1 - t) * 4));
+      if (top < y0 - 80) {
+        const c = Math.min(60, (y0 - top) / 2); pen.line(up - c, y0); pen.bend(up, y0, up, y0 - c); pen.line(up, top);
+        for (let i = 1; i <= 30; i++) { const t = Math.PI * i / 30; pen.dot(up + R - R * Math.cos(t), top - R * Math.sin(t)); }
+        pen.line(side, y0 - size * .1);
+      } else { pen.line(side - 60, y0); pen.bend(side, y0, side, y0 + 40); pen.line(side, y0 + 40 + size * .38); }
+    } else {
+      const h = (f.b - f.t) / 2, r = h / 2, a = f.r - size * .2, b = f.l + r;
+      pen = new Pen(a, f.t); pen.line(b, f.t);
+      for (let i = 1; i <= 18; i++) { const t = Math.PI * i / 18; pen.dot(b - r * Math.sin(t), f.t + r - r * Math.cos(t)); }
+      pen.line(a - r, f.t + h);
+      for (let i = 1; i <= 18; i++) { const t = Math.PI * i / 18; pen.dot(a - r + r * Math.sin(t), f.t + h + r - r * Math.cos(t)); }
+      pen.line(side + r, f.b); pen.bend(side, f.b, side, f.b + r); pen.line(side, f.b + r + size * .3);
+    }
+    ring = pen.p; ringEnd = pen.end.s; startAt = size * .95;
+    const from = svg.childNodes.length;
+    ink(ring);
+    ringTape = svg.childNodes[from];
+
+    // From there down the page
+    const ey = pen.end.y;
+    pen = new Pen(side, ey - 1); knots = [[ey, 0]]; // overlaps by a pixel, so no seam shows
 
     if (big) {
       const r = 72;
       crosses.forEach((b, i) => {
         const kind = order[i % order.length], other = side === right ? left : right, dir = Math.sign(other - side);
-        const y = b.t + (b.b - b.t) * (kind === "loop" || kind === "loops" ? .74 : .5);
+        const y = b.t + (b.b - b.t) * (kind === "loop" ? .74 : .5);
         pen.line(side, y - r); knots.push([Math.min(b.t, y - r), pen.end.s - Math.max(0, y - r - b.t)]);
         pen.bend(side, y, side + dir * r, y);
         parts[kind](pen, other - dir * r, dir);
@@ -180,17 +184,50 @@
     }
     knots.push([fy, pen.end.s]);
     road = pen.p; roadEnd = pen.end.s;
+    const first = svg.childNodes.length;
     ink(road);
+    roadTape = svg.childNodes[first];
     add("rect", { x: end.l, y: end.t, width: end.r - end.l, height: end.b - end.t, fill: "#000" });
 
     const px = Math.round(size * 7), dpr = Math.min(2, devicePixelRatio || 1);
     light.width = light.height = px * dpr; light.style.width = light.style.height = px + "px";
     pos = ratio * roadEnd; lap = lapRatio * ringEnd; trail = [];
+    if (intro) lay(intro.t); else if (onRing) lap = ringEnd;
     aim(); wake();
   }
 
+  /* ---------- the start ----------
+     Lamps on, a swing to each side to calibrate the sensors, then off after the line.
+     Scrolling ends it at any moment. */
+  const LAMP = [.2, .8], SWING = [.75, 1.75], RUN = [1.8, 4.9];
+  let ringTape = null, roadTape = null, intro = { t: 0 }, lamp = 0;
+  const part = (t, [a, b]) => clamp((t - a) / (b - a), 0, 1);
+  function show(path, k) {
+    if (!path) return;
+    if (k >= 1) { path.removeAttribute("stroke-dasharray"); path.removeAttribute("stroke-dashoffset"); return; }
+    const l = path.getTotalLength();
+    path.setAttribute("stroke-dasharray", `${l} ${l}`); path.setAttribute("stroke-dashoffset", l * (1 - k));
+  }
+  function lay(t) {
+    const stub = size * 1.75 / ringEnd, u = part(t, [RUN[0] - .25, RUN[0] + 1.6]), e = part(t, [RUN[0] + 1.5, RUN[0] + 2.1]);
+    show(ringTape, stub + (1.001 - stub) * (1 - (1 - u) ** 2)); show(roadTape, ease(e) || .0001);
+  }
+  function endIntro() { intro = null; lamp = 1; bot.style.filter = ""; show(ringTape, 1); show(roadTape, 1); }
+  // Even speed with a soft start and a soft stop
+  const glide = (u) => { const a = .22, b = .38, top = 1 / (1 - (a + b) / 2); return u < a ? top * u * u / (2 * a) : u > 1 - b ? 1 - top * (1 - u) ** 2 / (2 * b) : top * (u - a / 2); };
+  function startRun(dt) {
+    const t = intro.t += dt, u = part(t, RUN), before = lap;
+    lamp = ease(part(t, LAMP));
+    bot.style.filter = lamp < 1 ? `brightness(${(.42 + .58 * lamp).toFixed(3)})` : "";
+    lay(t);
+    lap = startAt + (ringEnd - startAt) * glide(u); v = u > 0 && u < 1 ? (lap - before) / dt : 0;
+    const k = part(t, SWING);
+    if (t > RUN[1] + .1) endIntro();
+    return .5 * Math.sin(k * Math.PI * 2) * ease(k * 6) * ease((1 - k) * 3);
+  }
+
   /* ---------- driving ---------- */
-  let onRing = true, lap = 0, pos = 0, goal = 0, v = 0, way = 1, held = false;
+  let onRing = true, lap = 0, pos = 0, goal = 0, v = 0, way = 1;
   let th = null, om = 0, trail = [], last = 0, frame = 0, party = 0, done = false, poked = -1e4, yaw = 0, seat = [0, 0];
 
   function at(list, s) {
@@ -210,64 +247,73 @@
     const rest = max - scrollY;
     if (rest < vh * .5) y += (1 - rest / (vh * .5)) * Math.max(0, lastY + 10 - (max + vh * .56));
     if (scrollY < 8 || y <= first) { goal = 0; return; }
+    // A crossing is long but takes little height. Averaging over part of the screen spreads it over
+    // more scrolling, so the robot crosses at an even, moderate speed.
+    const spread = Math.max(0, Math.min(vh * .22, y - first, lastY - y));
+    goal = 0;
+    for (let n = -6; n <= 6; n++) goal += placeAt(y + spread * n / 6) / 13;
+  }
+  function placeAt(y) {
     let i = 1;
     while (i < knots.length - 1 && knots[i][0] < y) i++;
     const [y1, s1] = knots[i - 1], [y2, s2] = knots[i];
-    goal = clamp(s1 + (s2 - s1) * clamp((y - y1) / (y2 - y1 || 1), 0, 1), 0, roadEnd);
+    return clamp(s1 + (s2 - s1) * clamp((y - y1) / (y2 - y1 || 1), 0, 1), 0, roadEnd);
+  }
+
+  // Heading over a stretch of line instead of at one point, so tight bends turn into one soft movement.
+  function heading(list, s) {
+    const reach = size * .55, end = list[list.length - 1].s, fit = (q) => clamp(q, 0, end);
+    const p = at(list, fit(s - reach)), q = at(list, fit(s + reach));
+    return Math.hypot(q.x - p.x, q.y - p.y) > size * .12 ? Math.atan2(q.y - p.y, q.x - p.x) : at(list, s).a;
   }
 
   function move(dt, now) {
-    const list = onRing ? ring : road;
-    let s = onRing ? lap : pos, want;
-    const here = at(list, s).a;
-    let s2 = s + 46 * way; if (onRing) s2 = (s2 + ringEnd) % ringEnd;
-    const turn = Math.abs(wrap(at(list, clamp(s2, 0, list[list.length - 1].s)).a - here));
-
-    if (onRing) {
-      const leaving = goal > 1;
-      want = leaving ? 2300 / (1 + turn * .5) : held || calm.matches ? 0 : 430 / (1 + turn * 1.1);
+    let swing = 0;
+    if (intro && goal > 1) endIntro();
+    if (intro) swing = startRun(dt);
+    else if (onRing) {
+      const to = ringEnd - lap;
+      if (goal > 1 || to > .5) { // finish the opening stretch, then follow the reader
+        if (goal > 1 && (to < 1 || goal > innerHeight)) { onRing = false; pos = 0; }
+        else { v += clamp(Math.min(1500, to * 4 + 160) - v, -4200 * dt, 3400 * dt); lap = Math.min(ringEnd, lap + v * dt); }
+      } else v = 0;
       way = 1;
     } else {
-      if (Math.abs(goal - pos) > 4200) { pos = s = goal - Math.sign(goal - pos) * 1300; th = null; trail = []; }
-      const gap = goal - s;
-      want = Math.abs(gap) < .6 ? 0 : Math.sign(gap) * Math.min(2500 / (1 + turn * .9), Math.abs(gap) * 3.6 + 50);
+      let gap = goal - pos;
+      if (Math.abs(gap) > 3000) { pos = goal - Math.sign(gap) * 900; gap = goal - pos; th = null; v = 0; }
+      // A soft spring between the reader and the robot: it speeds up and slows down gently and never overshoots.
+      const pull = 7.5, n = Math.ceil(dt / .006);
+      for (let i = 0; i < n; i++) { v += ((goal - pos) * pull * pull - v * 2 * pull) * dt / n; v = clamp(v, -3600, 3600); pos += v * dt / n; }
+      pos = clamp(pos, 0, roadEnd);
+      if (Math.abs(goal - pos) < .6 && Math.abs(v) < 12) { pos = goal; v = 0; }
+      if (goal === 0 && pos <= 1.5) { onRing = true; lap = ringEnd; v = 0; way = 1; }
     }
-    const pull = (want === 0 ? 5200 : 6500) * dt;
-    v += clamp(want - v, -pull, pull);
-    let step = v * dt;
-
-    if (onRing) {
-      const to = (exitAt - lap + ringEnd) % ringEnd;
-      if (goal > 1 && step >= to) { onRing = false; pos = step - to; }
-      else lap = (lap + step) % ringEnd;
-    } else {
-      const gap = goal - pos;
-      if (Math.abs(step) >= Math.abs(gap) && Math.sign(step) === Math.sign(gap)) { pos = goal; v = 0; } else pos = clamp(pos + step, 0, roadEnd);
-      if (goal === 0 && pos <= 1.5) { onRing = true; lap = exitAt; v = 0; }
-    }
-    if (v > 60) way = 1; else if (v < -60) way = -1;
+    if (!onRing) { if (v > 60) way = 1; else if (v < -60) way = -1; }
 
     const p = onRing ? at(ring, lap) : at(road, pos), rush = Math.min(1, Math.abs(v) / 260);
-    let face = p.a + (way < 0 ? Math.PI : 0);
-    if (party > now) face += .5 * Math.sin((party - now) / 58) * Math.min(1, (party - now) / 700);
+    p.a = heading(onRing ? ring : road, (onRing ? lap : pos) + v * .06); // looks slightly ahead, turns slowly
+    let face = p.a + (way < 0 ? Math.PI : 0) + swing;
+    if (party > now) face += .16 * Math.sin((party - now) / 95) * Math.min(1, (party - now) / 600);
     if (th === null) { th = face; om = 0; }
-    // The body swings behind the sensors like a real one: a spring with a little overshoot.
-    const k = 240 * (1 + Math.abs(v) / 420), n = Math.ceil(dt / .006);
-    for (let i = 0; i < n; i++) { om += (wrap(face - th) * k - om * (1.15 - .75 * (window.robotMood ? window.robotMood.rough : 0)) * Math.sqrt(k)) * dt / n; th += om * dt / n; }
+    // The body turns with the sensors: a damped spring without overshoot. It loosens only when the
+    // reader sets poor gains in the simulator.
+    const rough = window.robotMood ? window.robotMood.rough : 0;
+    const k = 110 * (1 + Math.abs(v) / 800), n = Math.ceil(dt / .006);
+    for (let i = 0; i < n; i++) { om += (wrap(face - th) * k - om * (2 - 1.6 * rough) * Math.sqrt(k)) * dt / n; th += om * dt / n; }
 
-    const mood = window.robotMood || { rough: 0 }, sway = (1.9 + mood.rough * size * .24) * Math.sin((onRing ? lap : pos) / (19 + mood.rough * 34)) * rush, nose = size * .39;
+    const mood = window.robotMood || { rough: 0 }, sway = mood.rough * size * .24 * Math.sin((onRing ? lap : pos) / (19 + mood.rough * 34)) * rush, nose = size * .39;
     const fx = p.x - Math.sin(p.a) * sway, fy = p.y + Math.cos(p.a) * sway;
     const bx = fx - Math.cos(th) * nose, by = fy - Math.sin(th) * nose;
     const turned = clamp((now - poked) / 900, 0, 1);
-    yaw = th + (turned < 1 ? Math.PI * 4 * (1 - (1 - turned) ** 3) : 0);
+    yaw = th + (turned < 1 ? Math.PI * 2 * ease(turned) : 0);
     bot.style.transform = `translate(${(bx - size / 2).toFixed(1)}px, ${(by - size * .458).toFixed(1)}px) rotate(${(yaw - Math.PI / 2).toFixed(4)}rad)`;
     seat = [bx, by]; shine(bx, by, fx, fy, now, Math.abs(v));
 
     const parked = !onRing && pos >= roadEnd - 1;
-    if (parked && !done) { done = true; party = calm.matches ? 0 : now + 1500; root.classList.add("finished"); }
+    if (parked && !done) { done = true; party = calm.matches ? 0 : now + 1000; root.classList.add("finished"); }
     if (!parked && pos < roadEnd - 400) done = false;
 
-    return Math.abs(v) > .5 || Math.abs(wrap(face - th)) > .004 || Math.abs(om) > .02 || trail.length > 0 || party > now || now - poked < 950 || (onRing && !held && !calm.matches) || Math.abs(goal - (onRing ? 0 : pos)) > .6;
+    return Math.abs(v) > .5 || Math.abs(wrap(face - th)) > .004 || Math.abs(om) > .02 || trail.length > 0 || party > now || now - poked < 950 || !!intro || Math.abs(goal - (onRing ? 0 : pos)) > .6;
   }
 
   // The headlight beam, worked out once: bright in the middle, fading to the sides and with distance.
@@ -291,7 +337,7 @@
     if (turnedAway(now)) { fx = bx + Math.cos(yaw) * size * .39; fy = by + Math.sin(yaw) * size * .39; }
     if (!calm.matches) {
       const c = Math.cos(yaw), s = Math.sin(yaw), back = size * .245, out = size * .42;
-      if (speed > 90 || turnedAway(now)) trail.push({ t: now, r: [bx - c * back - s * out, by - s * back + c * out], y: [bx - c * back + s * out, by - s * back - c * out] });
+      if (intro && speed > 90) trail.push({ t: now, r: [bx - c * back - s * out, by - s * back + c * out], y: [bx - c * back + s * out, by - s * back - c * out] });
       trail = trail.filter((k) => now - k.t < 420);
       let run = 0;
       for (let i = trail.length - 1; i > 0; i--) {
@@ -315,23 +361,26 @@
     if (night) { // on the black floor the lamps throw a soft beam, and it stops where the black floor does
       const len = size * (2.8 + flash * .6);
       ctx.save(); ctx.beginPath(); ctx.rect(0, floor.t - oy, half * 2, floor.b - floor.t); ctx.clip();
-      ctx.translate(gx - Math.cos(yaw) * size * .2, gy - Math.sin(yaw) * size * .2); ctx.rotate(yaw); ctx.drawImage(beam, 0, -len / 2, len, len);
+      ctx.translate(gx - Math.cos(yaw) * size * .2, gy - Math.sin(yaw) * size * .2); ctx.rotate(yaw); ctx.globalAlpha = lamp; ctx.drawImage(beam, 0, -len / 2, len, len);
       ctx.restore();
     }
     const r = size * (night ? .6 : .7) * (1 + flash * .7), g = ctx.createRadialGradient(gx, gy, size * .06, gx, gy, r), tint = night ? "255,250,232" : "255,222,110";
     g.addColorStop(0, `rgba(${tint},.96)`); g.addColorStop(.45, `rgba(${tint},.5)`); g.addColorStop(1, `rgba(${tint},0)`);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill();
+    ctx.globalAlpha = lamp; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
 
   function tick(now) {
     frame = 0;
     const dt = clamp((now - last) / 1000, .001, .04); last = now;
-    if (move(dt, now)) wake();
+    // The start waits until the page is ready and the robot is on the screen.
+    const wait = intro && goal <= 1 && (!ready || ring[0].y + size * .3 > scrollY + innerHeight);
+    if (move(wait ? .0001 : dt, now) && !wait) wake();
   }
   function wake() {
     if (!road.length) return;
     if (calm.matches) { // no motion: put the robot where the reader is
-      onRing = goal <= 1; pos = goal; if (onRing) lap = exitAt; v = 0; th = null; way = 1; trail = []; move(.001, performance.now()); return;
+      if (intro) endIntro();
+      onRing = goal <= 1; pos = goal; if (onRing) lap = ringEnd; v = 0; th = null; way = 1; trail = []; move(.001, performance.now()); return;
     }
     if (!frame) { if (performance.now() - last > 100) last = performance.now() - 16; frame = requestAnimationFrame(tick); }
   }
@@ -339,23 +388,22 @@
   addEventListener("scroll", () => { aim(); wake(); }, { passive: true });
   let queued = 0;
   new ResizeObserver(() => { cancelAnimationFrame(queued); queued = requestAnimationFrame(layTrack); }).observe(document.body);
-  addEventListener("load", layTrack);
+  let ready = false;
+  const go = () => { ready = true; wake(); };
+  addEventListener("load", () => { layTrack(); setTimeout(go, 150); });
+  setTimeout(go, 2500);
   if (document.fonts) document.fonts.ready.then(layTrack);
   layTrack();
 
-  const stop = $(".robot-switch");
-  if (!calm.matches) {
-    stop.hidden = false;
-    stop.addEventListener("click", () => { held = !held; stop.textContent = held ? "Resume animation" : "Pause animation"; wake(); });
-  }
-
-  // Click or tap the robot anywhere on the page and it spins.
+  // Click or tap the robot: it turns once.
   const near = (e) => Math.hypot(e.pageX - seat[0], e.pageY - seat[1]) < size * .55;
   const free = (e) => !e.target.closest("a,button,input,label,canvas,video");
   let press = null;
   addEventListener("pointerdown", (e) => { press = near(e) && free(e) ? [e.clientX, e.clientY] : null; }, { passive: true });
   addEventListener("pointerup", (e) => {
-    if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 9 && !calm.matches) { poked = performance.now(); wake(); }
+    if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 9 && !calm.matches && !intro) {
+      poked = performance.now(); wake();
+    }
     press = null;
   }, { passive: true });
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") document.body.style.cursor = near(e) && free(e) ? "pointer" : ""; }, { passive: true });
