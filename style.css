@@ -189,17 +189,31 @@ section > .wrap:first-child { padding-top: 6.5rem; }
 .rows li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: .2rem 2rem; padding: 1.05rem 0 .9rem; border-bottom: 1px solid var(--rule); }
 .rows a { font-weight: 800; font-size: 1.25rem; line-height: 1.4; justify-self: start; }
 .more { margin-top: 1.8rem; }
-.flags { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3.6rem; align-items: center; margin-top: 5.5rem; }
+.study.first { margin-top: 3.2rem; }
+.study .squares { width: 17.5rem; max-width: 100%; gap: 3px; margin-top: 1.4rem; }
+.study .note { margin-top: .7rem; }
+.focus { display: grid; gap: .42rem; font-size: clamp(1.15rem, 1.65vw, 1.4rem); line-height: 1.3; }
+.focus > div { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0 1.2rem; align-items: baseline; }
+.focus dt { font-size: 1.06rem; color: var(--yellow); font-weight: 700; }
+.focus dd { color: var(--ink); font-weight: 600; }
+.hero-text .focus + .who { margin-top: .9rem; }
+.rows b { font-weight: 800; font-size: 1.25rem; line-height: 1.4; color: var(--ink); }
+.links2 { grid-column: 2; margin: 0; display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; }
+.links2 a { font-size: 1rem; }
+#robots .sub { margin-top: 4.4rem; }
+.flags { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 3.6rem; align-items: center; margin-top: 5.5rem; }
 .played { margin-top: 1.4rem; border-top: 4px solid var(--ink); }
 .played > div { padding: 1.1rem 0 1rem; border-bottom: 1px solid var(--rule); }
 .played dt { font-weight: 800; font-size: 1.25rem; color: var(--ink); }
 
 /* Development */
 .live { margin-top: 3.4rem; }
-.live .frame { grid-column: 1 / -1; margin-bottom: 1.5rem; }
+.live { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; }
+.live h3 { margin-bottom: 1rem; }
 
 /* Awards */
-.prize { margin-top: 3.4rem; }
+.prize { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.6rem 3.6rem; align-items: center; margin-top: 3.4rem; }
+.prize p { margin-top: 1rem; }
 .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.2rem 2.6rem; margin-top: 3.6rem; }
 .wall button { position: relative; display: block; width: 100%; aspect-ratio: 1.38; padding: 0; margin: 0 0 1.2rem; background: #fff; border: 8px solid var(--ink); cursor: zoom-in; }
 .wall img { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); object-fit: contain; }
@@ -280,8 +294,11 @@ section > .wrap:first-child { padding-top: 6.5rem; }
   .hero-text { display: contents; }
   .frame.portrait { --tape-w: 7px; }
   .hero-text .who { margin: 0; line-height: 1.42; }
-  .hero-text .lead, .hero-text .links { grid-column: 1 / -1; margin: 0; padding: 0; }
-  .hero-text .lead { order: 1; }
+  .focus { gap: .9rem; }
+  .focus > div { grid-template-columns: minmax(0, 1fr); }
+  .hero-text .focus + .who { margin: 0; }
+  .hero-text .focus, .hero-text .links { grid-column: 1 / -1; margin: 0; padding: 0; }
+  .hero-text .focus { order: 1; }
   .hero-text .links { order: 2; }
   .lap { display: block; padding-top: 2.9rem; }
   .oval { height: 104px; }
@@ -289,7 +306,8 @@ section > .wrap:first-child { padding-top: 6.5rem; }
   .hero { padding-bottom: 3.5rem; }
   .links { gap: .5rem; }
   .button { padding: .84rem .78rem .7rem; font-size: 1rem; }
-  .case, .study, .live, .flags, .readout, .skills > div, .rows li { grid-template-columns: minmax(0, 1fr); }
+  .links2 { grid-column: 1; }
+  .case, .study, .live, .prize, .flags, .readout, .skills > div, .rows li { grid-template-columns: minmax(0, 1fr); }
   .builds { display: block; margin-top: 2.2rem; }
   .build + .build { margin-top: 2.6rem; }
   .shots { gap: 1.1rem; }
@@ -316,6 +334,7 @@ section > .wrap:first-child { padding-top: 6.5rem; }
   .verdict, .verdict:empty { position: static; display: flex; align-items: center; max-width: none; min-height: 68px; padding: .5rem .9rem .4rem; font-size: 1rem; }
   .verdict:empty { background: none; }
   .podium { margin-left: 6px; }
+  .flags figure { max-width: 240px; }
   .arena { margin-left: -34px; }
   .controls { margin-top: 1.4rem; }
   .pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .5rem; }
